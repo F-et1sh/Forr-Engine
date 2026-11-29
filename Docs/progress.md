@@ -1,6 +1,16 @@
 ﻿# Forr-Engine Devlog
 
-## 27.11.2026
+## 29.11.2026
+### Goal
+    fix the crash after hot reload
+
+### Done
+    -
+
+### Problem
+    -
+
+## 28.11.2026
 ### Goal
     provide hot reload
     create an extension for the 'Forr-Editor' ( moved to 'not-now-but.md' )
@@ -9,9 +19,10 @@
 
 ### Done
     temp directory logic provided
+    hot reload is almost done
 
 ### Problem
-    -
+    the hot reload works, but the application crashes, if you do one ( or maybe more ) hot reload(s) and close it
 
 ## 26.11.2026
 ### Goal

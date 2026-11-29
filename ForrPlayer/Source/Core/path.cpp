@@ -22,7 +22,7 @@ void fe::path_manager::init(std::string_view executable_path, bool is_editor) {
     }
 
     try {
-        m_executable_path                               = executable_path;
+        m_executable_path                               = std::filesystem::canonical(executable_path);
         std::filesystem::path executable_directory_path = std::filesystem::canonical(m_executable_path).parent_path();
 
         std::filesystem::path solution_path =
@@ -88,7 +88,7 @@ std::filesystem::path fe::path_manager::create_temp_directory() const {
     }
 
     fe::logging::warning("Failed to create temp directory in 'fe::path_manager'. Using the local temp directory in assets. \nPath : %s",
-                         temp_directory.string().c_str());
+                         temp_directory.generic_u8string().c_str());
 
     std::filesystem::path local_temp_directory = m_assets_path / "temp";
 
@@ -103,13 +103,10 @@ std::filesystem::path fe::path_manager::create_temp_directory() const {
     }
 
     fe::logging::error("Failed to create local temp directory in 'fe::path_manager'. \nPath : %s",
-                       local_temp_directory.string().c_str());
+                       local_temp_directory.generic_u8string().c_str());
     return {};
 }
 
 FORR_API void fe::path_manager::remove_temp_directory() const {
-    bool temp_directory_result = std::filesystem::remove(m_temp_directory);
-    if (!temp_directory_result) {
-        fe::logging::warning("Failed to remove temp directory\nPath : %s", m_temp_directory.string().c_str());
-    }
+    std::filesystem::remove_all(m_temp_directory);
 }

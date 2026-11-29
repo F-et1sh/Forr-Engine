@@ -228,7 +228,7 @@ namespace fe {
     private:
         HandleT                             m_index{ std::numeric_limits<HandleT>::max() };
         GenerationT                         m_generation{ std::numeric_limits<GenerationT>::max() };
-        FORR_NO_UNIQUE_ADDRESS CustomFields m_custom_fields{};
+        FORR_NO_UNIQUE_ADDRESS CustomFields m_custom_fields{}; // TODO : urgently check this part of code
     };
 
     template <typename T,
@@ -422,7 +422,7 @@ namespace fe {
         FORR_NODISCARD PointerT emplace(const CustomFieldArgs& custom_fields_args, Args&&... args) {
             auto result = this->allocate_slot(std::forward<Args>(args)...);
             // if you're getting an error here and it's written "Cannot convert something...", then you most likely
-            // forgot passing your custom fields arguments
+            // forgot to pass your custom fields arguments
             return PointerT(result.first, result.second, PointerT::CustomFieldsType::operator()(custom_fields_args));
         }
 

@@ -16,6 +16,7 @@
 #include "attributes.hpp"
 
 namespace fe {
+    // TODO : wirte comments and provide 'InvalidT'
     template <typename DestroyFn, typename... Handles>
     class unique_handle {
     public:

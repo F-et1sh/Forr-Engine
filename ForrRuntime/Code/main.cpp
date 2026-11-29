@@ -25,6 +25,18 @@
 #include <Forr/Core/context.hpp>
 #include <Forr/Core/dll_api.hpp>
 
+template <typename Fn>
+struct debug_a {
+    debug_a(Fn&& fn) {
+        this->fn = fn;
+    }
+    ~debug_a() {
+        fn();
+    }
+
+    std::move_only_function<void()> fn{};
+};
+
 int main(int argc, char* argv[]) {
     // static variables
 
@@ -105,6 +117,10 @@ int main(int argc, char* argv[]) {
 
     render_graph = std::make_unique<fe::RenderGraph>(*resource_manager, *renderer);
 
+    fe::logging::debug("EXE RenderGraph size: %llu, ptr: %p", sizeof(fe::RenderGraph), render_graph.get());
+
+    fe::logging::debug("engine render graph ptr : %p", render_graph.get());
+
     // registry
 
     std::unique_ptr<entt::registry> registry = std::make_unique<entt::registry>();
@@ -118,33 +134,47 @@ int main(int argc, char* argv[]) {
     engine_context.emplace(*render_graph);
     engine_context.emplace(*registry);
 
-    fe::dll_api::module_context loaded_library{ std::filesystem::path(argv[1]) };
-    if (!loaded_library.get_library_handle_raw()) {
-        fe::logging::fatal("Failed to load the library\nPath : %s", argv[1]);
-        return -1;
+    std::filesystem::path library_full_path = std::filesystem::path(argv[1]);
+    if (!std::filesystem::exists(library_full_path)) {
+        library_full_path = fe::PATH.getExecutablePath().parent_path() / library_full_path;
     }
 
-    auto symbol_address_result = fe::dll_api::get_symbol_address_raw(loaded_library.get_library_handle_raw(), "get_application_desc");
-    if (!symbol_address_result.has_value()) {
-        fe::logging::fatal("Failed to get the symbol address\nLibrary Path : %s\nSymbol name : %s", argv[1], "get_application_desc");
-        return -1;
-    }
-    auto                           create_application_desc_func = reinterpret_cast<fe::dll_api::create_application_desc>(symbol_address_result.value());
-    fe::dll_api::application_desc* application_desc             = create_application_desc_func();
+    fe::logging::debug("Render passes count : %llu",
+                       render_graph->debug_render_passes_count());
 
-    fe::logging::info("Successfully loaded %s", application_desc->name);
+    fe::dll_api::module_context loaded_library{ library_full_path };
+    loaded_library.load_application_desc_symbol();
+    loaded_library.initialize_application(engine_context);
 
-    application_desc->on_initialize(engine_context, loaded_library);
+    fe::logging::debug("Render passes count : %llu",
+                       render_graph->debug_render_passes_count());
 
     // main loop
 
     fe::warm_up_registry<fe::component::AllComponents>(*registry);
 
+    debug_a a{ [&]() {
+        fe::logging::debug("Render passes count : %llu",
+                           render_graph->debug_render_passes_count());
+    } };
+
+    size_t time{};
+
     while (window_result->IsOpen()) {
-        application_desc->on_update(engine_context, loaded_library);
+        loaded_library.reload_if_changed(engine_context);
+        loaded_library.update_application(engine_context);
+
+        if (time % 1000 == 0)
+            fe::logging::debug("Render passes count : %llu",
+                               render_graph->debug_render_passes_count());
+
+        time++;
     }
 
-    application_desc->on_release(engine_context, loaded_library);
+    loaded_library.release_application(engine_context);
+
+    fe::logging::debug("Render passes count : %llu",
+                       render_graph->debug_render_passes_count());
 
     return 0;
 }

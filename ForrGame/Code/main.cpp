@@ -42,7 +42,7 @@ namespace game {
         using AllComponents = fe::tuple_remove_last_element_t<GAME_COMPONENTS_LIST(GAME_GENERATE_COMPONENTS_TUPLE) void>;
 
 #undef GAME_GENERATE_COMPONENTS_TUPLE
-    } // namespace components
+    } // namespace component
 } // namespace game
 
 struct ForwardPassData { // everything is temp
@@ -338,12 +338,24 @@ void on_initialize(fe::context& context, fe::dll_api::module_context& self) {
     auto& registry = context.get<entt::registry>();
 
     registry.emplace<game::component::MyComponent>(registry.create());
+    registry.emplace<game::component::MyComponent>(registry.create());
+
+    fe::logging::info("Something's changed~ 6");
 
     auto& renderer     = context.get<fe::IRenderer>();
     auto& render_graph = context.get<fe::RenderGraph>();
 
+    fe::logging::debug("DLL RenderGraph size: %llu, ptr: %p", sizeof(fe::RenderGraph), &render_graph);
+
+    fe::logging::debug("game render graph ptr ( 6 ) : %p", &render_graph);
+
     auto forward_pass_handle = render_graph.AddPass<ForwardPass>(fe::fixed_string_view<32>{ "ForwardPass" });
-    self.own_scoped(std::move(forward_pass_handle.make_scoped()));
+    fe::logging::debug("Before own_scoped: idx=%llu, gen=%llu",
+                       static_cast<uint64_t>(forward_pass_handle.render_pass_ptr.index()),
+                       static_cast<uint64_t>(forward_pass_handle.render_pass_ptr.generation()));
+    self.own_scoped(forward_pass_handle.make_scoped());
+
+    self.own_scoped(fe::debug::scoped_handle{ 6 });
 
     auto create_command_list = render_graph.Compile();
     auto mapping_result      = renderer.CreateRenderGraphResources(create_command_list);
@@ -395,9 +407,9 @@ void on_release(fe::context& context, fe::dll_api::module_context& self) {
     auto& registry = context.get<entt::registry>();
 
     for (auto [id, storage] : registry.storage()) {
-#define GAME_GENERATE_COMPONENTS_TYPE_IDS(COMPONENT_NAME)                 \
+#define GAME_GENERATE_COMPONENTS_TYPE_IDS(COMPONENT_NAME)                \
     if (entt::type_id<game::component::COMPONENT_NAME>().hash() == id) { \
-        registry.reset(id);                                               \
+        registry.reset(id);                                              \
     }
 
         GAME_COMPONENTS_LIST(GAME_GENERATE_COMPONENTS_TYPE_IDS)

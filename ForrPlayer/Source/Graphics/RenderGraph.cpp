@@ -273,6 +273,8 @@ fe::render_graph::CommandList fe::RenderGraph::Execute(const entt::registry& ren
 }
 
 void fe::RenderGraph::Clear() {
+    fe::logging::debug("offsetof : %llu", size_t(offsetof(fe::RenderGraph, m_RenderPasses)));
+
     m_RenderPasses.clear();
     m_RenderPassesData.reset();
 }

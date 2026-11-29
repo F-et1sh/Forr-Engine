@@ -25,6 +25,7 @@
 #include "context.hpp"
 #include "string.hpp"
 #include "unique_handle.hpp"
+#include "path.hpp"
 
 namespace fe::dll_api {
     using library_handle_raw = void*;
@@ -47,12 +48,44 @@ namespace fe::dll_api {
     // @returns 'false', if 'library_handle_raw' was null or if something went wrong
     FORR_API bool free_library_raw(library_handle_raw loaded_library_handle);
 
+    struct load_library_safe_result {
+        library_handle_raw    library_handle_raw{};
+        std::filesystem::path library_temp_path{};
+    };
+
+    struct library_safe_loading_error {
+        library_loading_error library_raw_loading_error{};
+        std::filesystem::path library_temp_path{};
+    };
+
+    // @brief copies the dll file of the library into temp directory and loads it, instead of just loading the original dll file
+    FORR_NODISCARD FORR_API std::expected<load_library_safe_result, library_safe_loading_error> load_library_safe(const std::filesystem::path& full_path);
+
     struct deleter {
         void operator()(void* ptr) const noexcept {
             if (ptr) fe::dll_api::free_library_raw(ptr);
         }
     };
     using library_handle = std::unique_ptr<void, deleter>;
+
+    class module_context; // forward declaration
+
+    // game or mod
+    struct application_desc {
+        using on_initialize_func = void (*)(context&, module_context&);
+        using on_update_func     = void (*)(context&, module_context&);
+        using on_release_func    = void (*)(context&, module_context&);
+
+        string_raw name{};
+        bool       is_primary{};
+
+        on_initialize_func on_initialize{};
+        on_update_func     on_update{};
+        on_release_func    on_release{};
+    };
+
+    using create_application_desc_func                                  = application_desc* (*) ();
+    inline constexpr std::string_view create_application_desc_func_name = "create_application_desc";
 
     // @brief RAII class to track loaded dll library's interactions with the engine;
     // adding a render pass to the render graph, for example. this class guarantees that 'fe::RenderGraph::RemovePass()'
@@ -62,19 +95,141 @@ namespace fe::dll_api {
         module_context() = default;
         module_context(library_handle_raw library_handle_raw) : m_library_handle(library_handle_raw) {}
         module_context(library_handle loaded_library_handle) : m_library_handle(std::move(loaded_library_handle)) {}
-        explicit module_context(const std::filesystem::path& full_path) {
-            auto result = load_library_raw(full_path);
-            if (!result.has_value()) {
-                fe::logging::error("Failed to initialize a module context. Failed to load the library\nPath : %s", full_path.generic_u8string().c_str());
+        // @brief this constructor automatically copies the library's dll file into temp directory,
+        // so you will be able to change the dll file, while the application runs
+        explicit module_context(const std::filesystem::path& library_full_path) {
+            auto library_result = load_library_safe(library_full_path);
+            if (!library_result.has_value()) {
+                const auto& error = library_result.error();
+
+                fe::logging::error("Failed to load the library\nCopied to path : %s\nOriginal path : %s\nError code : %llu",
+                                   error.library_temp_path.generic_u8string().c_str(),
+                                   library_full_path.generic_u8string().c_str(),
+                                   static_cast<uint64_t>(error.library_raw_loading_error));
                 return;
             }
-            m_library_handle = library_handle{ result.value() };
+
+            const auto& value = library_result.value();
+
+            m_library_handle        = library_handle{ value.library_handle_raw };
+            m_library_temp_path     = value.library_temp_path;
+            m_library_original_path = library_full_path;
         }
         ~module_context() {
             this->unload();
+            fe::logging::debug("module context destructor called");
         }
 
-        FORR_CLASS_MOVABLEONLY(module_context)
+        FORR_CLASS_NONCOPYABLE(module_context)
+
+        module_context(module_context&& other) noexcept
+            : m_library_temp_path(std::move(other.m_library_temp_path)),
+              m_library_original_path(std::move(other.m_library_original_path)),
+              m_library_handle(std::move(other.m_library_handle)),
+              m_application_desc(std::exchange(other.m_application_desc, nullptr)),
+              m_cleanup(std::move(other.m_cleanup)) {}
+
+        module_context& operator=(module_context&& other) noexcept {
+            if (this != &other) {
+                this->unload();
+
+                m_library_temp_path     = std::move(other.m_library_temp_path);
+                m_library_original_path = std::move(other.m_library_original_path);
+                m_library_handle        = std::move(other.m_library_handle);
+                m_application_desc      = std::exchange(other.m_application_desc, nullptr);
+                m_cleanup               = std::move(other.m_cleanup);
+            }
+            return *this;
+        }
+
+        void load_application_desc_symbol() {
+            auto symbol_address_result = fe::dll_api::get_symbol_address_raw(this->get_library_handle_raw(), create_application_desc_func_name);
+            if (!symbol_address_result.has_value()) {
+                fe::logging::error("Failed to get the symbol address\nTemp path : %s\nOriginal path : %s\nSymbol name : %s\nError code : %llu",
+                                   m_library_temp_path.generic_u8string().c_str(),
+                                   m_library_original_path.generic_u8string().c_str(),
+                                   create_application_desc_func_name.data(),
+                                   static_cast<uint64_t>(symbol_address_result.error()));
+                return;
+            }
+            auto create_application_desc_func_raw_ptr = reinterpret_cast<create_application_desc_func>(symbol_address_result.value());
+            m_application_desc                        = create_application_desc_func_raw_ptr();
+            if (!m_application_desc) {
+                fe::logging::error("Returned application desc was nullptr\nTemp path : %s\nOriginal path : %s\nSymbol name : %s",
+                                   m_library_temp_path.generic_u8string().c_str(),
+                                   m_library_original_path.generic_u8string().c_str(),
+                                   create_application_desc_func_name.data());
+                return;
+            }
+
+            auto log_warning_lambda = [&](std::string_view function_name) {
+                std::string message{ function_name };
+                message += " function of returned application desc was nullptr\nTemp path : %s\nOriginal path : %s\nSymbol name : %s";
+
+                fe::logging::warning(message.c_str(),
+                                     m_library_temp_path.generic_u8string().c_str(),
+                                     m_library_original_path.generic_u8string().c_str(),
+                                     create_application_desc_func_name.data());
+            };
+
+            if (!m_application_desc->on_initialize) {
+                log_warning_lambda("on_initialize()");
+            }
+
+            if (!m_application_desc->on_update) {
+                log_warning_lambda("on_update()");
+            }
+
+            if (!m_application_desc->on_release) {
+                log_warning_lambda("on_release()");
+            }
+        }
+
+        void initialize_application(fe::context& context) {
+            m_application_desc->on_initialize(context, *this);
+        }
+
+        void update_application(fe::context& context) {
+            m_application_desc->on_update(context, *this);
+        }
+
+        void release_application(fe::context& context) {
+            m_application_desc->on_release(context, *this);
+        }
+
+        // @brief if the dll file of the library has changed, then release the application
+        // ( call all lambdas added via 'module_context::on_unload()' and call its on_release() ) and load it over again, calling its on_initialize()
+        void reload_if_changed(fe::context& context) {
+            if (!std::filesystem::exists(m_library_original_path)) {
+                fe::logging::error("Failed to check dll's file for update. The file doesn't exist\nPath : %s",
+                                   m_library_original_path.generic_u8string().c_str());
+                return;
+            }
+
+            if (!std::filesystem::exists(m_library_temp_path) ||
+                std::filesystem::last_write_time(m_library_temp_path) < std::filesystem::last_write_time(m_library_original_path)) {
+
+                auto library_result = load_library_safe(m_library_original_path);
+                if (!library_result.has_value()) {
+                    const auto& error = library_result.error();
+
+                    fe::logging::error("Failed to update the module context. Failed to load the library\nTemp path : %s\nOriginal path : %s\nError code : %llu",
+                                       error.library_temp_path.generic_u8string().c_str(),
+                                       m_library_original_path.generic_u8string().c_str(),
+                                       static_cast<uint64_t>(error.library_raw_loading_error));
+                    return;
+                }
+
+                const auto& value = library_result.value();
+
+                this->release_application(context);
+                this->unload();
+                m_library_handle    = library_handle{ value.library_handle_raw };
+                m_library_temp_path = value.library_temp_path;
+                this->load_application_desc_symbol();
+                this->initialize_application(context);
+            }
+        }
 
         // @brief takes ownership of a move-only RAII handle and tracks its lifetime;
         // this function moves your scoped handle ( created via 'fe::create_unique_handle' ) and tracks its lifetime;
@@ -100,13 +255,18 @@ namespace fe::dll_api {
             m_cleanup.emplace_back(std::forward<Fn>(fn));
         }
 
-        // @brief call all lambdas added via 'module_context::on_unload()';
-        // this function runs them in reverse order
+        // @brief call all lambdas added via 'module_context::on_unload()'
+        // ( this function runs them in reverse order ), set as 'nullptr' saved application desc
+        // that've been loaded from 'load_application_desc_symbol()' and free the library handle
         void unload() {
             for (auto& fn : std::views::reverse(m_cleanup)) {
                 fn();
             }
             m_cleanup.clear();
+            m_application_desc = nullptr;
+            m_library_handle.reset();
+
+            fe::logging::debug("dll module unloaded : %s", m_library_temp_path.stem().string().c_str());
         }
 
         // @brief get raw loaded dll library's handle
@@ -117,25 +277,27 @@ namespace fe::dll_api {
         }
 
     private:
+        std::filesystem::path m_library_temp_path{};
+        std::filesystem::path m_library_original_path{};
+
+        library_handle    m_library_handle{};
+        application_desc* m_application_desc{};
+
         std::vector<std::move_only_function<void()>> m_cleanup{};
-        library_handle                               m_library_handle{};
     };
 
-    // game or mod
-    struct application_desc {
-        using on_initialize_func = void (*)(context&, module_context&);
-        using on_update_func     = void (*)(context&, module_context&);
-        using on_release_func    = void (*)(context&, module_context&);
+} // namespace fe::dll_api
 
-        string_raw name{};
-        bool       is_primary{};
-
-        on_initialize_func on_initialize{};
-        on_update_func     on_update{};
-        on_release_func    on_release{};
+// temp
+namespace fe::debug {
+    struct destroy {
+        void operator()(int handle) const {
+            fe::logging::debug("destroying debug handle %i", handle);
+        }
     };
 
-    using create_application_desc = application_desc* (*) ();
+    using scoped_handle = fe::create_unique_handle<destroy>;
+} // namespace fe::debug
 
 #ifdef _WIN32
 #define FORR_MODULE_EXPORT extern "C" __declspec(dllexport)
@@ -154,7 +316,7 @@ namespace fe::dll_api {
 //
 // @returns the built application desc, which is going to be used by the executer : ForrRuntime or ForrEditor
 #define FORR_REGISTER_DLL_MODULE(name, is_primary, on_initialize, on_update, on_release) \
-    FORR_MODULE_EXPORT fe::dll_api::application_desc* get_application_desc() {           \
+    FORR_MODULE_EXPORT fe::dll_api::application_desc* create_application_desc() {        \
         static fe::dll_api::application_desc result{                                     \
             name,                                                                        \
             is_primary,                                                                  \
@@ -164,5 +326,3 @@ namespace fe::dll_api {
         };                                                                               \
         return &result;                                                                  \
     }
-
-} // namespace fe::dll_api

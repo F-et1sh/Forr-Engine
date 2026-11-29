@@ -331,12 +331,51 @@ namespace fe {
 
         RenderPass() = default;
         ~RenderPass() {
-            if (destroy_function && mapped_data) {
-                destroy_function(mapped_data);
-            }
+            fe::logging::debug("Render pass destructor");
+            this->destroy();
         }
 
-        FORR_CLASS_MOVABLEONLY(RenderPass)
+        FORR_CLASS_NONCOPYABLE(RenderPass)
+
+        RenderPass(RenderPass&& other) noexcept
+            : name(std::move(other.name)),
+              mapped_data(std::exchange(other.mapped_data, nullptr)),
+              setup_function(std::exchange(other.setup_function, nullptr)),
+              execute_function(std::exchange(other.execute_function, nullptr)),
+              destroy_function(std::exchange(other.destroy_function, nullptr)),
+              compiled_begin_command(std::move(other.compiled_begin_command)),
+              compiled_end_command(std::move(other.compiled_end_command)),
+              compiled_image_barriers(std::move(other.compiled_image_barriers)),
+              compiled_buffer_barriers(std::move(other.compiled_buffer_barriers)) {}
+
+        RenderPass& operator=(RenderPass&& other) noexcept {
+            if (this != &other) {
+                this->destroy();
+
+                name                     = std::move(other.name);
+                mapped_data              = std::exchange(other.mapped_data, nullptr);
+                setup_function           = std::exchange(other.setup_function, nullptr);
+                execute_function         = std::exchange(other.execute_function, nullptr);
+                destroy_function         = std::exchange(other.destroy_function, nullptr);
+                compiled_begin_command   = std::move(other.compiled_begin_command);
+                compiled_end_command     = std::move(other.compiled_end_command);
+                compiled_image_barriers  = std::move(other.compiled_image_barriers);
+                compiled_buffer_barriers = std::move(other.compiled_buffer_barriers);
+            }
+            return *this;
+        }
+
+    private:
+        void destroy() {
+            fe::logging::debug("Render pass destroying through the 'destory()'");
+
+            if (destroy_function && mapped_data) {
+                destroy_function(mapped_data);
+                fe::logging::debug("Render pass destroyed");
+            }
+            destroy_function = nullptr;
+            mapped_data      = nullptr;
+        }
     };
 
     /* forward declarations */
@@ -368,7 +407,7 @@ namespace fe {
         }
     };
 
-    class RenderGraph {
+    class FORR_API RenderGraph {
     public:
         // this structure is used to access resources in a map
         // different versions of the same resource cannot be accessed
@@ -457,6 +496,8 @@ namespace fe {
 
         template <RenderPassConcept RenderPassT>
         FORR_NODISCARD RenderPassHandle<RenderPassT> AddPass(fe::fixed_string_view<32> name) {
+            fe::logging::debug("offsetof in the operator 'AddPass' : %llu", size_t(offsetof(fe::RenderGraph, m_RenderPasses)));
+
             using RenderPassDataT = RenderPassTraits<RenderPassT>::RenderPassDataT;
 
             RenderPass render_pass{};
@@ -500,34 +541,36 @@ namespace fe {
             m_RenderPasses.destroy(render_pass_ptr);
         }
 
-        FORR_API RenderGraphCompileResult Compile();
+        RenderGraphCompileResult Compile();
         // @brief after 'fe::RenderGraph::Compile()' you get 'fe::RenderGraphCompileResult' - you have to pass it into the renderer
         //  renderer should get you 'fe::RenderGraphBindings' to use it here;
         // basically, this function changes 'fe::RenderPass::compiled_image_barriers->hashed_name' to 'fe::RenderPass::compiled_image_barriers->texture_index'
         //  and the same for 'fe::RenderPass::compiled_buffer_barriers'
-        FORR_API void SetupResourceBindings(const RenderGraphBindings& bindings);
+        void SetupResourceBindings(const RenderGraphBindings& bindings);
 
-        FORR_API render_graph::CommandList Execute(const entt::registry& render_data);
+        render_graph::CommandList Execute(const entt::registry& render_data);
 
-        FORR_API void Clear();
+        void Clear();
+
+        size_t debug_render_passes_count() const { return m_RenderPasses.size(); }
 
     private:
         // @brief run Setup() for every added render pass and collect its required resources via fe::RenderGraphBuilder
-        FORR_API void collectRenderPasses(std::vector<CompiledRenderPass>& render_passes_dst, std::unordered_map<fe::string_hash, Resource>& resources_map);
+        void collectRenderPasses(std::vector<CompiledRenderPass>& render_passes_dst, std::unordered_map<fe::string_hash, Resource>& resources_map);
 
         // @brief run Kahn's algorithm
-        FORR_API void sortRenderPasses(std::vector<CompiledRenderPass>& render_passes_dst);
+        void sortRenderPasses(std::vector<CompiledRenderPass>& render_passes_dst);
 
         // @brief run culling : remove unused render passes
-        FORR_API void removeUnusedRenderPasses(std::vector<CompiledRenderPass>& render_passes_dst, std::unordered_map<fe::string_hash, Resource>& resources_map);
+        void removeUnusedRenderPasses(std::vector<CompiledRenderPass>& render_passes_dst, std::unordered_map<fe::string_hash, Resource>& resources_map);
 
         // @brief translate 'fe::RenderGraph::CompiledRenderPass' to 'fe::RenderPass' and setup 'fe::RenderPass::compiled_image_barriers' and 'fe::RenderPass::compiled_buffer_barriers'
-        FORR_API void translateRenderPasses(std::vector<CompiledRenderPass>&               render_passes,
-                                            std::unordered_map<fe::string_hash, Resource>& resources_map_dst,
-                                            fe::typed_pointer_storage<RenderPass>&         used_render_passes_dst);
+        void translateRenderPasses(std::vector<CompiledRenderPass>&               render_passes,
+                                   std::unordered_map<fe::string_hash, Resource>& resources_map_dst,
+                                   fe::typed_pointer_storage<RenderPass>&         used_render_passes_dst);
 
         // @brief setup resource lifetimes
-        FORR_API void calculateResourceLifetimes(std::unordered_map<fe::string_hash, ResourceLifetime>& resource_lifetimes);
+        void calculateResourceLifetimes(std::unordered_map<fe::string_hash, ResourceLifetime>& resource_lifetimes);
 
         // @brief set virutal indices in barriers
         // and prepare virtual indices for craetion commands to translate them into real indices later
@@ -572,13 +615,17 @@ namespace fe {
         ResourceManager& m_ResourceManager;
         IRenderer&       m_Renderer;
 
-        fe::typed_pointer_storage<RenderPass> m_RenderPasses{};
         fe::Arena                             m_RenderPassesData{ 16 * 1024 };
+        fe::typed_pointer_storage<RenderPass> m_RenderPasses{};
     };
 
     template <typename T>
     void RenderPassDestroy<T>::operator()(RenderGraph* render_graph, RenderPassHandle<T> render_pass_handle) const {
         if (render_graph) {
+            fe::logging::debug("Render pass destroying through the scoped handle");
+            fe::logging::debug("In RenderPassDestroy: idx=%llu, gen=%llu",
+                               static_cast<uint64_t>(render_pass_handle.render_pass_ptr.index()),
+                               static_cast<uint64_t>(render_pass_handle.render_pass_ptr.generation()));
             render_graph->RemovePass(render_pass_handle);
         }
     }
