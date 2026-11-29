@@ -117,7 +117,7 @@ namespace fe::dll_api {
         }
         ~module_context() {
             this->unload();
-            fe::logging::debug("module context destructor called");
+            fe::logging::debug("module context destroyed. last unloaded library : %s", m_library_original_path.stem().string().c_str());;
         }
 
         FORR_CLASS_NONCOPYABLE(module_context)
@@ -266,7 +266,7 @@ namespace fe::dll_api {
             m_application_desc = nullptr;
             m_library_handle.reset();
 
-            fe::logging::debug("dll module unloaded : %s", m_library_temp_path.stem().string().c_str());
+            fe::logging::debug("dll library %s just unloaded completely", m_library_original_path.stem().string().c_str());;
         }
 
         // @brief get raw loaded dll library's handle

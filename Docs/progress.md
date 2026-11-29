@@ -5,7 +5,7 @@
     fix the crash after hot reload
 
 ### Done
-    -
+    terrible bug in 'Core/pointer.hpp' fixed
 
 ### Problem
     -

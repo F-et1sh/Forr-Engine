@@ -340,22 +340,19 @@ void on_initialize(fe::context& context, fe::dll_api::module_context& self) {
     registry.emplace<game::component::MyComponent>(registry.create());
     registry.emplace<game::component::MyComponent>(registry.create());
 
-    fe::logging::info("Something's changed~ 6");
+    fe::logging::info("Something's changed~ 10");
 
     auto& renderer     = context.get<fe::IRenderer>();
     auto& render_graph = context.get<fe::RenderGraph>();
 
-    fe::logging::debug("DLL RenderGraph size: %llu, ptr: %p", sizeof(fe::RenderGraph), &render_graph);
-
-    fe::logging::debug("game render graph ptr ( 6 ) : %p", &render_graph);
+    fe::logging::debug("BEFORE adding a new render pass : Render passes count : %llu",
+                       render_graph.debug_render_passes_count());
 
     auto forward_pass_handle = render_graph.AddPass<ForwardPass>(fe::fixed_string_view<32>{ "ForwardPass" });
-    fe::logging::debug("Before own_scoped: idx=%llu, gen=%llu",
-                       static_cast<uint64_t>(forward_pass_handle.render_pass_ptr.index()),
-                       static_cast<uint64_t>(forward_pass_handle.render_pass_ptr.generation()));
     self.own_scoped(forward_pass_handle.make_scoped());
 
-    self.own_scoped(fe::debug::scoped_handle{ 6 });
+    fe::logging::debug("AFTER adding a new render pass : Render passes count : %llu",
+                       render_graph.debug_render_passes_count());
 
     auto create_command_list = render_graph.Compile();
     auto mapping_result      = renderer.CreateRenderGraphResources(create_command_list);

@@ -496,8 +496,6 @@ namespace fe {
 
         template <RenderPassConcept RenderPassT>
         FORR_NODISCARD RenderPassHandle<RenderPassT> AddPass(fe::fixed_string_view<32> name) {
-            fe::logging::debug("offsetof in the operator 'AddPass' : %llu", size_t(offsetof(fe::RenderGraph, m_RenderPasses)));
-
             using RenderPassDataT = RenderPassTraits<RenderPassT>::RenderPassDataT;
 
             RenderPass render_pass{};
@@ -623,9 +621,6 @@ namespace fe {
     void RenderPassDestroy<T>::operator()(RenderGraph* render_graph, RenderPassHandle<T> render_pass_handle) const {
         if (render_graph) {
             fe::logging::debug("Render pass destroying through the scoped handle");
-            fe::logging::debug("In RenderPassDestroy: idx=%llu, gen=%llu",
-                               static_cast<uint64_t>(render_pass_handle.render_pass_ptr.index()),
-                               static_cast<uint64_t>(render_pass_handle.render_pass_ptr.generation()));
             render_graph->RemovePass(render_pass_handle);
         }
     }

@@ -252,6 +252,7 @@ namespace fe {
         }
     };
 
+    // TODO : use generation '0' as null
     template <storable_t T, pointer_t PointerT = pointer<T>>
     class typed_pointer_storage {
     public:
@@ -450,12 +451,16 @@ namespace fe {
             return m_slots_generation[handle.index()] == handle.generation();
         }
 
-        FORR_NODISCARD size_t live_count() const noexcept {
+        FORR_NODISCARD size_t size() const noexcept {
             return m_slots_alive.size() - m_free_list.size();
         }
 
-        FORR_NODISCARD size_t size() const noexcept {
+        FORR_NODISCARD size_t allocated_slots() const noexcept {
             return m_slots_object.size();
+        }
+
+        FORR_NODISCARD size_t capacity() const noexcept {
+            return m_slots_object.capacity();
         }
 
         // TODO : I'm not sure about this method, maybe needs to be rewritten
