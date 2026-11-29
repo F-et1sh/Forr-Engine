@@ -382,6 +382,8 @@ namespace fe {
         FORR_CLASS_COPYABLE(typed_pointer_storage)
         FORR_CLASS_MOVABLE(typed_pointer_storage)
 
+        // TODO : make this class noncopyable and provide non-default move constructor
+
         FORR_NODISCARD PointerT create(const T& value)
             requires std::is_same_v<typename PointerT::CustomFieldsType, empty_custom_fields_t>
         {
@@ -428,7 +430,11 @@ namespace fe {
         }
 
         void destroy(PointerT handle) {
-            if (!is_valid(handle)) return;
+            if (!is_valid(handle)) {
+                fe::logging::warning("called 'fe::typed_pointer_storage<>::destroy()' with invalid handle.\n"
+                                     "It is not an error yet, but better check your code, because this may cause terrible bugs");
+                return;
+            }
 
             std::destroy_at(get_ptr(handle.index()));
             m_slots_alive[handle.index()] = false;
@@ -688,6 +694,7 @@ namespace fe {
             return { index, m_slots_generation[index] };
         }
 
+    public: // temp
         // devided to be more cache friendly
         std::vector<Slot>                              m_slots_object;
         std::vector<typename PointerT::GenerationType> m_slots_generation;

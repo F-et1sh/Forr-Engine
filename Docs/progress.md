@@ -6,6 +6,7 @@
 
 ### Done
     terrible bug in 'Core/pointer.hpp' fixed
+    second terrible bug in 'Core/pointer.hpp' found
 
 ### Problem
     -

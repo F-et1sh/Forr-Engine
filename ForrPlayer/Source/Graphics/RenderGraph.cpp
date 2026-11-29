@@ -273,6 +273,7 @@ fe::render_graph::CommandList fe::RenderGraph::Execute(const entt::registry& ren
 }
 
 void fe::RenderGraph::Clear() {
+    fe::logging::debug("clearing render graph");
     m_RenderPasses.clear();
     m_RenderPassesData.reset();
 }

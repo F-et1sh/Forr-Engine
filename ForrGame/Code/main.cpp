@@ -340,7 +340,7 @@ void on_initialize(fe::context& context, fe::dll_api::module_context& self) {
     registry.emplace<game::component::MyComponent>(registry.create());
     registry.emplace<game::component::MyComponent>(registry.create());
 
-    fe::logging::info("Something's changed~ 10");
+    fe::logging::info("Something's changed~ 11");
 
     auto& renderer     = context.get<fe::IRenderer>();
     auto& render_graph = context.get<fe::RenderGraph>();

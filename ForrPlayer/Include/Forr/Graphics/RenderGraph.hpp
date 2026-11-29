@@ -384,7 +384,7 @@ namespace fe {
     struct RenderPassHandle;
 
     template <typename T>
-    struct RenderPassDestroy {
+    struct RenderPassDestroy {  
         void operator()(RenderGraph* render_graph, RenderPassHandle<T> render_pass_handle) const;
     };
 
@@ -532,6 +532,9 @@ namespace fe {
 
         template <RenderPassConcept RenderPassT>
         void RemovePass(RenderPassHandle<RenderPassT> render_pass_handle) {
+            fe::logging::debug("removing render pass. passed generation : %llu. slot map generation : %llu",
+                               size_t(render_pass_handle.render_pass_ptr.generation()),
+                               size_t(m_RenderPasses.m_slots_generation[render_pass_handle.render_pass_ptr.index()]));
             m_RenderPasses.destroy(render_pass_handle.render_pass_ptr);
         }
 

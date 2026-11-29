@@ -16,7 +16,7 @@
 #include "attributes.hpp"
 
 namespace fe {
-    // TODO : wirte comments and provide 'InvalidT'
+    // TODO : wirte comments and provide 'InvalidT'. '0' is normal handle right now
     template <typename DestroyFn, typename... Handles>
     class unique_handle {
     public:
