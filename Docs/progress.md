@@ -6,9 +6,10 @@
 
 ### Done
     copy-constructor prevented and move-constructor added for 'fe::typed_pointer_storage'. RenderGraph fixed. RTTI enabled in debug mode
+    debug 'pollution' removed. hot reload bug fixed
 
 ### Problem
-    -
+    lack of time because of the school
 
 ## 29.11.2026
 ### Goal

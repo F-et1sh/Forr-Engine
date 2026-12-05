@@ -25,6 +25,8 @@
 #include <Forr/Core/context.hpp>
 #include <Forr/Core/dll_api.hpp>
 
+using namespace std::chrono_literals;
+
 int main(int argc, char* argv[]) {
     // static variables
 
@@ -131,8 +133,17 @@ int main(int argc, char* argv[]) {
 
     fe::warm_up_registry<fe::component::AllComponents>(*registry);
 
+    auto last_tick = std::chrono::steady_clock::now();
+
     while (window_result->IsOpen()) {
-        loaded_library.reload_if_changed(engine_context);
+
+        // TODO : move this into other thread
+        auto now = std::chrono::steady_clock::now();
+        if (now - last_tick >= 500ms) {
+            last_tick = now;
+            loaded_library.reload_if_changed(engine_context);
+        }
+
         loaded_library.update_application(engine_context);
     }
 

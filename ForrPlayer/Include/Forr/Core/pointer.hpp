@@ -326,7 +326,7 @@ namespace fe {
 
             constexpr Iterator() noexcept = default;
             constexpr Iterator(ContainerPtr container, IndexType index) noexcept
-                : container(container), index(index) {}
+                : container(container), index(index) { this->skip_dead(); }
         };
 
         using iterator               = Iterator<false>;
@@ -388,7 +388,7 @@ namespace fe {
 
     public:
         typed_pointer_storage() = default;
-        ~typed_pointer_storage() { this->clear(); }
+        ~typed_pointer_storage() { this->free(); }
 
         FORR_CLASS_NONCOPYABLE(typed_pointer_storage)
 
@@ -456,12 +456,12 @@ namespace fe {
         }
 
         void destroy(PointerT handle) {
-            fe::logging::debug("destroying pointer %s :\n"
-                               "pointer index : %llu\n"
-                               "pointer generation : %llu",
-                               typeid(PointerT).name(),
-                               static_cast<uint64_t>(handle.index()),
-                               static_cast<uint64_t>(handle.generation()));
+            //fe::logging::debug("destroying pointer %s :\n"
+            //                   "pointer index : %llu\n"
+            //                   "pointer generation : %llu",
+            //                   typeid(PointerT).name(),
+            //                   static_cast<uint64_t>(handle.index()),
+            //                   static_cast<uint64_t>(handle.generation()));
 
             if (!is_valid(handle)) {
                 fe::logging::warning("called 'fe::typed_pointer_storage<>::destroy()' with invalid handle.\n"
@@ -516,6 +516,11 @@ namespace fe {
         // this function doesn't free the memory, but only destroys all objects. if you need to free all memory use 'fe::typed_pointer_storage<>::free()'
         void clear() noexcept {
             for (size_t i = 0; i < m_slots_object.size(); i++) {
+                // 'fe::typed_pointer_storage<>::destroy()' already checks that the pointer is valid,
+                // but then it prints a warning message, because that function is commonly used by the user
+                // so it's better to not pass invalid object into 'fe::typed_pointer_storage<>::destroy()'
+                if (!m_slots_alive[i]) continue;
+
                 PointerT ptr(i, m_slots_generation[i]);
                 this->destroy(ptr);
             }
