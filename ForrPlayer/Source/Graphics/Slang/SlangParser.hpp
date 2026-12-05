@@ -69,8 +69,9 @@ namespace fe {
         static void parseDescriptorTable(slang::VariableLayoutReflection* variable_layout, shader::ReflectedDescriptor& dst_descriptor);
         static void parsePushConstants(slang::VariableLayoutReflection* variable_layout, shader::ReflectedPushConstants& dst_push_constants);
 
-        static void parseMemberRecursive(slang::VariableLayoutReflection* variable_layout, shader::ReflectedDataNode* dst_reflected_data_node);
-        static void parseMemberRecursive(slang::TypeLayoutReflection* type_layout, shader::ReflectedDataNode* dst_reflected_data_node);
+        // @param reflected_member if this 'dst_reflected_data_node' from the 'fe::shader::ReflectedMember', then pass the parent. this is needed to define 'fe::shader::ReflectedMember::offset'. 'nullptr' by default
+        static void parseMemberRecursive(slang::VariableLayoutReflection* variable_layout, shader::ReflectedDataNode& dst_reflected_data_node, shader::ReflectedMember* reflected_member = nullptr);
+        static void parseMemberRecursive(slang::TypeLayoutReflection* type_layout, shader::ReflectedDataNode& dst_reflected_data_node);
 
         static void mapMatrix(slang::TypeLayoutReflection* type_layout, shader::ValueType& type);
         static void mapVector(slang::TypeLayoutReflection* type_layout, shader::ValueType& type);

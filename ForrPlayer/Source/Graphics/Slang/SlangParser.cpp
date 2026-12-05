@@ -95,9 +95,9 @@ fe::SlangParser::BuildShaderSources(const graphics::PipelineDesc& pipeline_desc,
 
         Slang::ComPtr<slang::IBlob> load_diagnostics{};
         slang::IModule*             loaded_module_raw = getSession()->loadModuleFromIRBlob(reinterpret_cast<const char*>(shader_file_data.full_path.generic_u8string().c_str()),
-                                                                                        reinterpret_cast<const char*>(shader_file_data.full_path.generic_u8string().c_str()),
-                                                                                        blob_raw,
-                                                                                        load_diagnostics.writeRef());
+                                                                                           reinterpret_cast<const char*>(shader_file_data.full_path.generic_u8string().c_str()),
+                                                                                           blob_raw,
+                                                                                           load_diagnostics.writeRef());
 
         if (!loaded_module_raw) {
             fe::logging::warning("Serialized Slang ( Unified ) -> Slang. Failed to deserialize shader file data's module. %s.\nContinuing building the shader codes",
@@ -310,9 +310,9 @@ fe::SlangParser::BuildShaderSources(const graphics::PipelineDesc& pipeline_desc,
 
     Slang::ComPtr<slang::IBlob> composition_diagnostics{};
     SlangResult                 composition_result = getSession()->createCompositeComponentType(component_types.data(),
-                                                                                             component_types.size(),
-                                                                                             composed_program.writeRef(),
-                                                                                             composition_diagnostics.writeRef());
+                                                                                                component_types.size(),
+                                                                                                composed_program.writeRef(),
+                                                                                                composition_diagnostics.writeRef());
     if (SLANG_FAILED(composition_result)) {
         fe::logging::error("Failed to create a composed program\n%s",
                            (const char*) composition_diagnostics->getBufferPointer());
@@ -434,7 +434,7 @@ fe::SlangParser::BuildShaderFileData(const std::filesystem::path& resource_full_
 
                 // collect name
                 const auto* functoin_name_raw = function_reflection->getName();
-                this_entry_point.name  = functoin_name_raw ? functoin_name_raw : S_UNKNOWN_VARIABLE_NAME;
+                this_entry_point.name         = functoin_name_raw ? functoin_name_raw : S_UNKNOWN_VARIABLE_NAME;
 
                 // collect generic arguments
                 slang::GenericReflection* generic_reflection = function_reflection->getGenericContainer();
@@ -478,9 +478,9 @@ fe::SlangParser::BuildShaderFileData(const std::filesystem::path& resource_full_
 
     Slang::ComPtr<slang::IBlob> composition_diagnostics{};
     SlangResult                 result = getSession()->createCompositeComponentType(component_types.data(),
-                                                                                 component_types.size(),
-                                                                                 composed_program.writeRef(),
-                                                                                 composition_diagnostics.writeRef());
+                                                                                    component_types.size(),
+                                                                                    composed_program.writeRef(),
+                                                                                    composition_diagnostics.writeRef());
     if (SLANG_FAILED(result)) {
         fe::logging::error("Slang -> Unified. Failed to create a composed program\n%s",
                            (const char*) composition_diagnostics->getBufferPointer());
@@ -518,7 +518,7 @@ fe::SlangParser::BuildShaderFileData(const std::filesystem::path& resource_full_
 
     // unwrap first module - it always exists, even if the file is empty
     auto list = module_reflection->getChildren();
-    for (auto child : list) {
+    for (auto* child : list) {
 
         SlangDeclKind kind = child->getKind();
 
@@ -538,8 +538,7 @@ fe::SlangParser::BuildShaderFileData(const std::filesystem::path& resource_full_
         for (unsigned int i = 0; i < field_count; i++) {
             slang::VariableLayoutReflection* variable_layout = type_layout->getFieldByIndex(i);
             auto&                            member          = material_layout.members.emplace_back();
-
-            SlangParser::parseMemberRecursive(variable_layout, static_cast<shader::ReflectedDataNode*>(&member));
+            SlangParser::parseMemberRecursive(variable_layout, member.data, &member);
         }
     }
 
@@ -688,7 +687,7 @@ void fe::SlangParser::parseVariableRecursive(slang::VariableLayoutReflection*   
 
             const char* name_raw = variable_layout->getName();
 
-            descriptor_layout.name            = name_raw ? name_raw : S_UNKNOWN_VARIABLE_NAME;
+            descriptor_layout.data.name       = name_raw ? name_raw : S_UNKNOWN_VARIABLE_NAME;
             descriptor_layout.descriptor_type = ShaderDescriptor::GENERIC;
 
             descriptor_layout.stage_flags |= static_cast<uint32_t>(ShaderType::VERTEX);
@@ -718,10 +717,10 @@ void fe::SlangParser::parseDescriptorTable(slang::VariableLayoutReflection* vari
         return;
     }
 
-    dst_descriptor.binding     = variable_layout->getOffset(slang::ParameterCategory::DescriptorTableSlot);
-    dst_descriptor.set         = variable_layout->getBindingSpace(slang::ParameterCategory::DescriptorTableSlot);
-    dst_descriptor.array_size  = 1;
-    dst_descriptor.stage_flags = static_cast<uint32_t>(ShaderType::NONE);
+    dst_descriptor.binding         = variable_layout->getOffset(slang::ParameterCategory::DescriptorTableSlot);
+    dst_descriptor.set             = variable_layout->getBindingSpace(slang::ParameterCategory::DescriptorTableSlot);
+    dst_descriptor.data.array_size = 1;
+    dst_descriptor.stage_flags     = static_cast<uint32_t>(ShaderType::NONE);
 
     dst_descriptor.stage_flags |= static_cast<uint32_t>(ShaderType::VERTEX);
     dst_descriptor.stage_flags |= static_cast<uint32_t>(ShaderType::FRAGMENT);
@@ -735,12 +734,12 @@ void fe::SlangParser::parseDescriptorTable(slang::VariableLayoutReflection* vari
         case SlangKind::ConstantBuffer:
         case SlangKind::ParameterBlock:
             dst_descriptor.descriptor_type = ShaderDescriptor::UNIFORM_BUFFER;
-            SlangParser::parseMemberRecursive(type_layout->getElementVarLayout(), static_cast<shader::ReflectedDataNode*>(&dst_descriptor));
+            SlangParser::parseMemberRecursive(type_layout->getElementVarLayout(), dst_descriptor.data);
             break;
 
         case SlangKind::ShaderStorageBuffer:
             dst_descriptor.descriptor_type = ShaderDescriptor::STORAGE_BUFFER;
-            SlangParser::parseMemberRecursive(type_layout->getElementVarLayout(), static_cast<shader::ReflectedDataNode*>(&dst_descriptor));
+            SlangParser::parseMemberRecursive(type_layout->getElementVarLayout(), dst_descriptor.data);
             break;
 
         case SlangKind::Array: {
@@ -748,7 +747,7 @@ void fe::SlangParser::parseDescriptorTable(slang::VariableLayoutReflection* vari
             dst_descriptor.is_bindless = true;
             // when you pass 'slang::TypeLayoutReflection*' into 'fe::SlangParser::parseMemberRecursive()' instead of 'slang::VariableLayoutReflection*'
             //  you have to set 'array_size' yourself
-            dst_descriptor.array_size = type_layout->getElementCount();
+            dst_descriptor.data.array_size = type_layout->getElementCount();
 
             slang::TypeLayoutReflection* array_element_type_layout = type_layout->getElementTypeLayout();
             SlangKind                    element_kind              = array_element_type_layout->getKind();
@@ -768,14 +767,14 @@ void fe::SlangParser::parseDescriptorTable(slang::VariableLayoutReflection* vari
 
             if (element_kind != SlangKind::Resource &&
                 element_kind != SlangKind::SamplerState) {
-                SlangParser::parseMemberRecursive(array_element_type_layout, static_cast<shader::ReflectedDataNode*>(&dst_descriptor));
+                SlangParser::parseMemberRecursive(array_element_type_layout, dst_descriptor.data);
             }
         } break;
 
         case SlangKind::Resource: {
             // when you pass 'slang::TypeLayoutReflection*' into 'fe::SlangParser::parseMemberRecursive()' instead of 'slang::VariableLayoutReflection*'
             //  you have to set 'array_size' yourself
-            dst_descriptor.array_size = type_layout->getElementCount();
+            dst_descriptor.data.array_size = type_layout->getElementCount();
 
             SlangResourceShape shape      = type_layout->getResourceShape();
             unsigned int       shape_base = shape & SLANG_RESOURCE_BASE_SHAPE_MASK;
@@ -808,20 +807,20 @@ void fe::SlangParser::parseDescriptorTable(slang::VariableLayoutReflection* vari
 
             slang::TypeLayoutReflection* element_type = type_layout->getElementTypeLayout();
             if (element_type != nullptr) {
-                SlangParser::parseMemberRecursive(element_type, static_cast<shader::ReflectedDataNode*>(&dst_descriptor));
+                SlangParser::parseMemberRecursive(element_type, dst_descriptor.data);
             }
         } break;
 
         case SlangKind::SamplerState:
             dst_descriptor.descriptor_type = ShaderDescriptor::SAMPLER;
-            dst_descriptor.size            = 0;
+            dst_descriptor.data.size       = 0;
             break;
 
         case SlangKind::Struct: {
             dst_descriptor.descriptor_type = ShaderDescriptor::STORAGE_BUFFER;
-            dst_descriptor.size            = type_layout->getSize();
-            dst_descriptor.array_size      = type_layout->getElementCount();
-            SlangParser::parseMemberRecursive(type_layout, static_cast<shader::ReflectedDataNode*>(&dst_descriptor));
+            dst_descriptor.data.size       = type_layout->getSize();
+            dst_descriptor.data.array_size = type_layout->getElementCount();
+            SlangParser::parseMemberRecursive(type_layout, dst_descriptor.data);
             break;
         }
 
@@ -841,7 +840,7 @@ void fe::SlangParser::parseDescriptorTable(slang::VariableLayoutReflection* vari
     //  that's why we set the name here
     const char* name = variable_layout->getName();
     if (name)
-        dst_descriptor.name = name;
+        dst_descriptor.data.name = name;
 }
 
 void fe::SlangParser::parsePushConstants(slang::VariableLayoutReflection* variable_layout, shader::ReflectedPushConstants& dst_push_constants) {
@@ -856,8 +855,8 @@ void fe::SlangParser::parsePushConstants(slang::VariableLayoutReflection* variab
         return;
     }
 
-    dst_push_constants.array_size  = 1;
-    dst_push_constants.stage_flags = static_cast<uint32_t>(ShaderType::NONE);
+    dst_push_constants.data.array_size = 1;
+    dst_push_constants.stage_flags     = static_cast<uint32_t>(ShaderType::NONE);
 
     dst_push_constants.stage_flags |= static_cast<uint8_t>(ShaderType::VERTEX);
     dst_push_constants.stage_flags |= static_cast<uint8_t>(ShaderType::FRAGMENT);
@@ -870,25 +869,25 @@ void fe::SlangParser::parsePushConstants(slang::VariableLayoutReflection* variab
     switch (kind) {
         case SlangKind::ConstantBuffer:
         case SlangKind::ParameterBlock:
-            SlangParser::parseMemberRecursive(type_layout->getElementVarLayout(), static_cast<shader::ReflectedDataNode*>(&dst_push_constants));
+            SlangParser::parseMemberRecursive(type_layout->getElementVarLayout(), dst_push_constants.data);
             break;
 
         case SlangKind::ShaderStorageBuffer:
-            SlangParser::parseMemberRecursive(type_layout->getElementVarLayout(), static_cast<shader::ReflectedDataNode*>(&dst_push_constants));
+            SlangParser::parseMemberRecursive(type_layout->getElementVarLayout(), dst_push_constants.data);
             break;
 
         case SlangKind::Array: {
-            dst_push_constants.array_size = type_layout->getElementCount();
-            SlangParser::parseMemberRecursive(type_layout->getElementTypeLayout(), static_cast<shader::ReflectedDataNode*>(&dst_push_constants));
+            dst_push_constants.data.array_size = type_layout->getElementCount();
+            SlangParser::parseMemberRecursive(type_layout->getElementTypeLayout(), dst_push_constants.data);
         } break;
 
         case SlangKind::Resource: {
-            dst_push_constants.array_size = type_layout->getElementCount();
-            SlangParser::parseMemberRecursive(type_layout->getElementTypeLayout(), static_cast<shader::ReflectedDataNode*>(&dst_push_constants));
+            dst_push_constants.data.array_size = type_layout->getElementCount();
+            SlangParser::parseMemberRecursive(type_layout->getElementTypeLayout(), dst_push_constants.data);
         } break;
 
         case SlangKind::SamplerState:
-            SlangParser::parseMemberRecursive(type_layout->getElementVarLayout(), static_cast<shader::ReflectedDataNode*>(&dst_push_constants));
+            SlangParser::parseMemberRecursive(type_layout->getElementVarLayout(), dst_push_constants.data);
             break;
 
         default:
@@ -906,43 +905,33 @@ void fe::SlangParser::parsePushConstants(slang::VariableLayoutReflection* variab
     //  that's why we set the name here
     const char* name = variable_layout->getName();
     if (name)
-        dst_push_constants.name = name;
+        dst_push_constants.data.name = name;
 }
 
-void fe::SlangParser::parseMemberRecursive(slang::VariableLayoutReflection* variable_layout, shader::ReflectedDataNode* dst_reflected_data_node) {
+void fe::SlangParser::parseMemberRecursive(slang::VariableLayoutReflection* variable_layout, shader::ReflectedDataNode& dst_reflected_data_node, shader::ReflectedMember* reflected_member) {
     if (!variable_layout) {
         fe::logging::error("fe::SlangParser::parseMemberRecursive() : variable_layout was nullptr");
         return;
     }
 
-    if (!dst_reflected_data_node) {
-        fe::logging::error("fe::SlangParser::parseMemberRecursive() : dst_reflected_data_node was nullptr");
-        return;
-    }
-
     slang::TypeLayoutReflection* type_layout = variable_layout->getTypeLayout();
 
-    dst_reflected_data_node->name = variable_layout->getName() ? variable_layout->getName() : type_layout->getName();
+    dst_reflected_data_node.name = variable_layout->getName() ? variable_layout->getName() : type_layout->getName();
 
-    if (auto* member = dynamic_cast<shader::ReflectedMember*>(dst_reflected_data_node)) {
-        member->offset = variable_layout->getOffset();
+    if (reflected_member) {
+        reflected_member->offset = variable_layout->getOffset();
     }
 
     SlangParser::parseMemberRecursive(type_layout, dst_reflected_data_node);
 }
 
-void fe::SlangParser::parseMemberRecursive(slang::TypeLayoutReflection* type_layout, shader::ReflectedDataNode* dst_reflected_data_node) {
+void fe::SlangParser::parseMemberRecursive(slang::TypeLayoutReflection* type_layout, shader::ReflectedDataNode& dst_reflected_data_node) {
     if (!type_layout) {
         fe::logging::error("fe::SlangParser::parseMemberRecursive() : type_layout was nullptr");
         return;
     }
 
-    if (!dst_reflected_data_node) {
-        fe::logging::error("fe::SlangParser::parseMemberRecursive() : dst_reflected_data_node was nullptr");
-        return;
-    }
-
-    dst_reflected_data_node->size = type_layout->getSize();
+    dst_reflected_data_node.size = type_layout->getSize();
 
     auto parse_recursive = [&](slang::TypeLayoutReflection*          type_layout,
                                std::vector<shader::ReflectedMember>& dst_members) {
@@ -950,7 +939,7 @@ void fe::SlangParser::parseMemberRecursive(slang::TypeLayoutReflection* type_lay
         dst_members.reserve(field_count);
         for (uint32_t i = 0; i < field_count; i++) {
             auto& member = dst_members.emplace_back();
-            parseMemberRecursive(type_layout->getFieldByIndex(i), static_cast<shader::ReflectedDataNode*>(&member));
+            parseMemberRecursive(type_layout->getFieldByIndex(i), member.data, &member);
         }
     };
 
@@ -958,31 +947,31 @@ void fe::SlangParser::parseMemberRecursive(slang::TypeLayoutReflection* type_lay
 
     switch (kind) {
         case SlangKind::Struct:
-            dst_reflected_data_node->type = ShaderValue::STRUCT;
-            parse_recursive(type_layout, dst_reflected_data_node->members);
+            dst_reflected_data_node.type = ShaderValue::STRUCT;
+            parse_recursive(type_layout, dst_reflected_data_node.members);
             break;
 
         case SlangKind::Array: {
-            dst_reflected_data_node->type = ShaderValue::STRUCT;
+            dst_reflected_data_node.type = ShaderValue::STRUCT;
 
             slang::TypeLayoutReflection* element_type_layout = type_layout->getElementTypeLayout();
-            dst_reflected_data_node->array_size              = type_layout->getElementCount();
+            dst_reflected_data_node.array_size               = type_layout->getElementCount();
 
             if (element_type_layout->getKind() == SlangKind::Struct) {
-                parse_recursive(element_type_layout, dst_reflected_data_node->members);
+                parse_recursive(element_type_layout, dst_reflected_data_node.members);
             }
             else {
-                SlangParser::mapScalar(element_type_layout, dst_reflected_data_node->type);
+                SlangParser::mapScalar(element_type_layout, dst_reflected_data_node.type);
             }
         } break;
 
             // clang-format off
-        case SlangKind::Matrix        : SlangParser::mapMatrix(type_layout, dst_reflected_data_node->type); break;
-        case SlangKind::Vector        : SlangParser::mapVector(type_layout, dst_reflected_data_node->type); break;
-        case SlangKind::Scalar        : SlangParser::mapScalar(type_layout, dst_reflected_data_node->type); break;
+        case SlangKind::Matrix        : SlangParser::mapMatrix(type_layout, dst_reflected_data_node.type); break;
+        case SlangKind::Vector        : SlangParser::mapVector(type_layout, dst_reflected_data_node.type); break;
+        case SlangKind::Scalar        : SlangParser::mapScalar(type_layout, dst_reflected_data_node.type); break;
         
-        case SlangKind::SamplerState  : dst_reflected_data_node->type = ShaderValue::UINT64     ; break;
-        case SlangKind::Pointer       : dst_reflected_data_node->type = ShaderValue::UINT_PTR   ; break;
+        case SlangKind::SamplerState  : dst_reflected_data_node.type = ShaderValue::UINT64     ; break;
+        case SlangKind::Pointer       : dst_reflected_data_node.type = ShaderValue::UINT_PTR   ; break;
             // clang-format on
 
         case SlangKind::Resource: {
@@ -992,27 +981,27 @@ void fe::SlangParser::parseMemberRecursive(slang::TypeLayoutReflection* type_lay
             if (shape_base >= SLANG_TEXTURE_1D &&
                 shape_base <= SLANG_TEXTURE_CUBE) {
 
-                dst_reflected_data_node->type = ShaderValue::UINT32;
+                dst_reflected_data_node.type = ShaderValue::UINT32;
             }
             else if (shape_base == SLANG_STRUCTURED_BUFFER ||
                      shape_base == SLANG_BYTE_ADDRESS_BUFFER) {
 
-                dst_reflected_data_node->type = ShaderValue::UINT_PTR;
+                dst_reflected_data_node.type = ShaderValue::UINT_PTR;
             }
         } break;
 
         case SlangKind::Enum:
-            SlangParser::mapScalar(type_layout, dst_reflected_data_node->type);
+            SlangParser::mapScalar(type_layout, dst_reflected_data_node.type);
 
-            if (dst_reflected_data_node->type == ShaderValue::UNKNOWN)
-                dst_reflected_data_node->type = ShaderValue::INT32;
+            if (dst_reflected_data_node.type == ShaderValue::UNKNOWN)
+                dst_reflected_data_node.type = ShaderValue::INT32;
             break;
 
         default:
             fe::logging::warning("Slang -> Unified. Unhandled member kind %i for '%s'. Setting as UNKNOWN",
                                  kind,
-                                 dst_reflected_data_node->name.c_str());
-            dst_reflected_data_node->type = ShaderValue::UNKNOWN;
+                                 dst_reflected_data_node.name.c_str());
+            dst_reflected_data_node.type = ShaderValue::UNKNOWN;
             break;
     }
 }

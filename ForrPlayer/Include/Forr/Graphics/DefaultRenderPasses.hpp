@@ -239,7 +239,7 @@ namespace fe {
             pass_data.model_matrices_parameter_id = parameter_expected.value();
             {
                 auto it = std::ranges::find_if(shader_file_data.descriptor_layouts, [](const auto& e) -> bool {
-                    return e.name == "g_MaterialsRawData";
+                    return e.data.name == "g_MaterialsRawData";
                 });
 
                 if (it == shader_file_data.descriptor_layouts.end()) {
@@ -253,8 +253,8 @@ namespace fe {
 
                 shader::ReflectedDescriptor specialized_parameter{ *it };
                 specialized_parameter.descriptor_type = shader::DescriptorType::STORAGE_BUFFER;
-                specialized_parameter.array_size      = 0;
-                specialized_parameter.size            = 0;
+                specialized_parameter.data.array_size      = 0;
+                specialized_parameter.data.size            = 0;
 
                 auto model_matrices_parameter_expected = builder.renderer.CreateParameter(graphics::ParameterDesc::from(specialized_parameter));
                 if (!model_matrices_parameter_expected.has_value()) {
@@ -265,7 +265,7 @@ namespace fe {
             }
             {
                 auto it = std::ranges::find_if(shader_file_data.descriptor_layouts, [](const auto& e) -> bool {
-                    return e.name == "g_GlobalData";
+                    return e.data.name == "g_GlobalData";
                 });
 
                 if (it == shader_file_data.descriptor_layouts.end()) {

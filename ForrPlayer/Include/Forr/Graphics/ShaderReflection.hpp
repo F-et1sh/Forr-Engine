@@ -81,28 +81,20 @@ namespace fe::shader {
         // TODO : provide attribute name
         fe::hashed_string name{};
 
-        ReflectedDataNode() = default;
-        ReflectedDataNode(ValueType type, uint32_t array_size, uint32_t size, std::vector<ReflectedMember> members, std::string name)
-            : type(type), array_size(array_size), size(size), members(std::move(members)), name(std::move(name)) {}
-
-        // TODO : think about moving to non-RTTI ( without 'dynamic_cast' ) method
-        // but right now ( 15.11.2026 ) there is no need in that
-        virtual ~ReflectedDataNode() = default;
-
-        FORR_CLASS_MOVABLE(ReflectedDataNode)
-        FORR_CLASS_COPYABLE(ReflectedDataNode)
-
         bool operator==(const ReflectedDataNode&) const noexcept = default;
     };
 
     // may be a field of a shader struct
-    struct ReflectedMember : public ReflectedDataNode {
-        uint32_t offset{};
+    struct ReflectedMember {
+        ReflectedDataNode data{};
+        uint32_t          offset{};
 
         bool operator==(const ReflectedMember&) const noexcept = default;
     };
 
-    struct ReflectedDescriptor : public ReflectedDataNode {
+    struct ReflectedDescriptor {
+        ReflectedDataNode data{};
+
         DescriptorType descriptor_type{ DescriptorType::UNKNOWN };
 
         uint32_t set{};
@@ -115,8 +107,9 @@ namespace fe::shader {
         bool operator==(const ReflectedDescriptor&) const noexcept = default;
     };
 
-    struct ReflectedPushConstants : public ReflectedDataNode {
-        uint8_t stage_flags{};
+    struct ReflectedPushConstants {
+        ReflectedDataNode data{};
+        uint8_t           stage_flags{};
 
         bool operator==(const ReflectedPushConstants&) const noexcept = default;
     };

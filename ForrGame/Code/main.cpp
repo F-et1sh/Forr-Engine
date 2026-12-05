@@ -131,7 +131,7 @@ struct ForwardPass {
         pass_data.model_matrices_parameter_id = parameter_expected.value();
         {
             auto it = std::ranges::find_if(shader_file_data.descriptor_layouts, [](const auto& e) -> bool {
-                return e.name == "g_MaterialsRawData";
+                return e.data.name == "g_MaterialsRawData";
             });
 
             if (it == shader_file_data.descriptor_layouts.end()) {
@@ -145,8 +145,8 @@ struct ForwardPass {
 
             fe::shader::ReflectedDescriptor specialized_parameter{ *it };
             specialized_parameter.descriptor_type = fe::shader::DescriptorType::STORAGE_BUFFER;
-            specialized_parameter.array_size      = 0;
-            specialized_parameter.size            = 0;
+            specialized_parameter.data.array_size      = 0;
+            specialized_parameter.data.size            = 0;
 
             auto model_matrices_parameter_expected = builder.renderer.CreateParameter(fe::graphics::ParameterDesc::from(specialized_parameter));
             if (!model_matrices_parameter_expected.has_value()) {
@@ -157,7 +157,7 @@ struct ForwardPass {
         }
         {
             auto it = std::ranges::find_if(shader_file_data.descriptor_layouts, [](const auto& e) -> bool {
-                return e.name == "g_GlobalData";
+                return e.data.name == "g_GlobalData";
             });
 
             if (it == shader_file_data.descriptor_layouts.end()) {
@@ -340,7 +340,7 @@ void on_initialize(fe::context& context, fe::dll_api::module_context& self) {
     registry.emplace<game::component::MyComponent>(registry.create());
     registry.emplace<game::component::MyComponent>(registry.create());
 
-    fe::logging::info("Something's changed~ 6");
+    fe::logging::info("Something's changed~ 7");
 
     auto& renderer     = context.get<fe::IRenderer>();
     auto& render_graph = context.get<fe::RenderGraph>();

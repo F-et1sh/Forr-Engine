@@ -201,8 +201,8 @@ namespace fe {
                 desc.descriptor_type = descriptor_layout.descriptor_type;
                 desc.stage_flags     = descriptor_layout.stage_flags;
                 desc.is_bindless     = descriptor_layout.is_bindless;
-                desc.array_size      = descriptor_layout.array_size;
-                desc.size            = descriptor_layout.size;
+                desc.array_size      = descriptor_layout.data.array_size;
+                desc.size            = descriptor_layout.data.size;
                 desc.set             = descriptor_layout.set;
                 desc.binding         = descriptor_layout.binding;
 
@@ -212,7 +212,7 @@ namespace fe {
             constexpr static std::expected<ParameterDesc, ConversionErrors> from(fe::hashed_string_view                          descriptor_name,
                                                                                  const std::vector<shader::ReflectedDescriptor>& descriptor_layouts) {
                 auto it = std::ranges::find_if(descriptor_layouts, [descriptor_name](const auto& e) -> bool {
-                    return e.name == descriptor_name;
+                    return e.data.name == descriptor_name;
                 });
                 if (it == descriptor_layouts.end()) {
                     return std::unexpected{ ConversionErrors::FAILED_TO_FIND_DESCRIPTOR };
@@ -222,7 +222,7 @@ namespace fe {
             }
         };
 
-        enum class ParameterCreationErrors {
+        enum class ParameterCreationErrors : uint8_t {
             FORGOT_TO_SPECIALIZE_GENERIC_DESCRIPTOR,
             UNSUPPORTED_DESCRIPTOR_TYPE,
             MAPPED_MEMORY_WAS_NULLPTR

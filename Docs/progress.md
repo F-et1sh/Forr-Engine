@@ -7,6 +7,7 @@
 ### Done
     copy-constructor prevented and move-constructor added for 'fe::typed_pointer_storage'. RenderGraph fixed. RTTI enabled in debug mode
     debug 'pollution' removed. hot reload bug fixed
+    removed inheritance and RTTI logic from POD shader reflection structures. using composition instead
 
 ### Problem
     lack of time because of the school

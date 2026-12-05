@@ -62,7 +62,7 @@ fe::RenderGraphBindings fe::RendererOpenGL::CreateRenderGraphResources(const Ren
 }
 
 std::expected<fe::graphics::ParameterHandle, fe::graphics::ParameterCreationErrors> fe::RendererOpenGL::CreateParameter(const graphics::ParameterDesc& parameter_desc) {
-    size_t buffer_size = 16 * 1024; // 16KB
+    uint32_t buffer_size = 16 * 1024; // 16KB
 
     if (parameter_desc.array_size != 0) {
         buffer_size = parameter_desc.array_size * parameter_desc.size;
