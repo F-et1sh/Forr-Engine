@@ -117,7 +117,6 @@ namespace fe::dll_api {
         }
         ~module_context() {
             this->unload();
-            fe::logging::debug("module context destroyed. last unloaded library : %s", m_library_original_path.stem().string().c_str());;
         }
 
         FORR_CLASS_NONCOPYABLE(module_context)
@@ -265,8 +264,6 @@ namespace fe::dll_api {
             m_cleanup.clear();
             m_application_desc = nullptr;
             m_library_handle.reset();
-
-            fe::logging::debug("dll library %s just unloaded completely", m_library_original_path.stem().string().c_str());;
         }
 
         // @brief get raw loaded dll library's handle
@@ -287,17 +284,6 @@ namespace fe::dll_api {
     };
 
 } // namespace fe::dll_api
-
-// temp
-namespace fe::debug {
-    struct destroy {
-        void operator()(int handle) const {
-            fe::logging::debug("destroying debug handle %i", handle);
-        }
-    };
-
-    using scoped_handle = fe::create_unique_handle<destroy>;
-} // namespace fe::debug
 
 #ifdef _WIN32
 #define FORR_MODULE_EXPORT extern "C" __declspec(dllexport)

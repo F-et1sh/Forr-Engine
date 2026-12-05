@@ -276,12 +276,11 @@ namespace fe {
         FORR_CLASS_MOVABLE(basic_fixed_string)
         FORR_CLASS_COPYABLE(basic_fixed_string)
 
-        constexpr basic_fixed_string(const CharT (&str)[N]) {
-            std::copy_n(str, N, m_data.begin());
-        }
-
-        constexpr basic_fixed_string(const CharT* str) {
-            std::copy_n(str, N, m_data.begin());
+        template <size_t StrSize>
+            requires(StrSize <= N + 1)
+        constexpr basic_fixed_string(const CharT (&str)[StrSize]) {
+            std::copy_n(str, StrSize, m_data.begin());
+            m_data[StrSize - 1] = '\0';
         }
 
         constexpr explicit basic_fixed_string(StringT string) {
@@ -305,10 +304,10 @@ namespace fe {
         }
 
         FORR_NODISCARD constexpr operator StringViewT() const noexcept {
-            return { m_data.data(), size() };
+            return StringViewT{ m_data.data(), size() };
         }
 
-        FORR_NODISCARD constexpr std::size_t size() const noexcept { return N - 1; }
+        FORR_NODISCARD constexpr std::size_t size() const noexcept { return std::char_traits<CharT>::length(m_data.data()); }
         FORR_NODISCARD constexpr bool        empty() const noexcept { return this->size() == 0; }
 
         FORR_NODISCARD constexpr const CharT* c_str() const noexcept { return m_data.data(); }
@@ -319,17 +318,20 @@ namespace fe {
             return StringViewT(*this) == StringViewT(other);
         }
 
-        basic_fixed_string& operator=(const CharT (&str)[N]) {
-            m_data = str;
+        template <size_t StrSize>
+            requires(StrSize <= N + 1)
+        basic_fixed_string& operator=(const CharT (&str)[StrSize]) {
+            std::copy_n(str, StrSize, m_data.begin());
+            m_data[StrSize - 1] = '\0';
             return *this;
         }
 
         basic_fixed_string& operator=(StringViewT string_view) {
             if (string_view.size() > N) {
-                throw std::length_error("String is too long");
+                throw std::length_error("string_view is too long");
             }
 
-            const std::size_t copy_size = std::min(N - 1, string_view.size());
+            const std::size_t copy_size = string_view.size();
             std::copy_n(string_view.data(), copy_size, m_data.begin());
             m_data[copy_size] = '\0';
 
@@ -338,10 +340,10 @@ namespace fe {
 
         basic_fixed_string& operator=(const StringT& string) {
             if (string.size() > N) {
-                throw std::length_error("String is too long");
+                throw std::length_error("string is too long");
             }
 
-            const std::size_t copy_size = std::min(N - 1, string.size());
+            const std::size_t copy_size = string.size();
             std::copy_n(string.data(), copy_size, m_data.begin());
             m_data[copy_size] = '\0';
 

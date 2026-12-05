@@ -52,8 +52,6 @@ fe::dll_api::load_library_raw(const std::filesystem::path& full_path) {
         return std::unexpected{ library_loading_error::FAILED_TO_LOAD_LIBRARY };
     }
 
-    fe::logging::debug("loading library raw : %s", full_path.stem().string().c_str());
-
     return library_handle_raw{ result };
 }
 
@@ -92,8 +90,6 @@ bool fe::dll_api::free_library_raw(fe::dll_api::library_handle_raw loaded_librar
 #else
     return dlclose(loaded_library_handle) == 0;
 #endif
-
-    fe::logging::debug("freeing library raw : %s", std::to_string((uint64_t) loaded_library_handle).c_str());
 }
 
 std::string generate_random_string(size_t length) {

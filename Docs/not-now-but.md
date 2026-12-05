@@ -1,5 +1,8 @@
 # Forr-Engine Not now, but :
 
+# Added 05.12.2026
+- rename 'fe::pointer' --> 'fe::handle', '*_ptr' --> '*_handle', 'pointer.hpp' --> 'handle.hpp' and 'fe::typed_pointer_storage' --> 'fe::handle_storage'
+
 # Added 28.11.2026
 - create an extension for the 'Forr-Editor'
 - provide 'set_system_enabled' and 'override_system'

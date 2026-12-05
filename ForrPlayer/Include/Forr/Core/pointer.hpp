@@ -308,6 +308,18 @@ namespace fe {
                 return temp;
             }
 
+            constexpr Iterator& operator--() noexcept {
+                --index;
+                skip_dead();
+                return *this;
+            }
+
+            constexpr Iterator operator--(int) noexcept {
+                Iterator temp = *this;
+                --(*this);
+                return temp;
+            }
+
             constexpr bool operator==(const Iterator& other) const noexcept {
                 return container == other.container && index == other.index;
             }
@@ -378,11 +390,25 @@ namespace fe {
         typed_pointer_storage() = default;
         ~typed_pointer_storage() { this->clear(); }
 
-        // TODO : as I remember this may cause a bug or an error. be careful here
-        FORR_CLASS_COPYABLE(typed_pointer_storage)
-        FORR_CLASS_MOVABLE(typed_pointer_storage)
+        FORR_CLASS_NONCOPYABLE(typed_pointer_storage)
 
-        // TODO : make this class noncopyable and provide non-default move constructor
+        typed_pointer_storage(typed_pointer_storage&& other) noexcept
+            : m_slots_object(std::move(other.m_slots_object)),
+              m_slots_generation(std::move(other.m_slots_generation)),
+              m_slots_alive(std::move(other.m_slots_alive)),
+              m_free_list(std::move(other.m_free_list)) {}
+
+        typed_pointer_storage& operator=(typed_pointer_storage&& other) noexcept {
+            if (this != &other) {
+                this->free();
+
+                m_slots_object     = std::move(other.m_slots_object);
+                m_slots_generation = std::move(other.m_slots_generation);
+                m_slots_alive      = std::move(other.m_slots_alive);
+                m_free_list        = std::move(other.m_free_list);
+            }
+            return *this;
+        }
 
         FORR_NODISCARD PointerT create(const T& value)
             requires std::is_same_v<typename PointerT::CustomFieldsType, empty_custom_fields_t>
@@ -430,9 +456,20 @@ namespace fe {
         }
 
         void destroy(PointerT handle) {
+            fe::logging::debug("destroying pointer %s :\n"
+                               "pointer index : %llu\n"
+                               "pointer generation : %llu",
+                               typeid(PointerT).name(),
+                               static_cast<uint64_t>(handle.index()),
+                               static_cast<uint64_t>(handle.generation()));
+
             if (!is_valid(handle)) {
                 fe::logging::warning("called 'fe::typed_pointer_storage<>::destroy()' with invalid handle.\n"
-                                     "It is not an error yet, but better check your code, because this may cause terrible bugs");
+                                     "It is not an error yet, but better check your code, because this may cause terrible bugs.\n"
+                                     "pointer index : %llu\n"
+                                     "pointer generation : %llu",
+                                     static_cast<uint64_t>(handle.index()),
+                                     static_cast<uint64_t>(handle.generation()));
                 return;
             }
 
@@ -476,11 +513,21 @@ namespace fe {
             m_slots_alive.reserve(new_capacity);
         }
 
+        // this function doesn't free the memory, but only destroys all objects. if you need to free all memory use 'fe::typed_pointer_storage<>::free()'
         void clear() noexcept {
             for (size_t i = 0; i < m_slots_object.size(); i++) {
                 PointerT ptr(i, m_slots_generation[i]);
                 this->destroy(ptr);
             }
+        }
+
+        // this function calls 'fe::typed_pointer_storage<>::clear()' and frees the allocated memory
+        void free() noexcept {
+            this->clear();
+            m_slots_object.clear();
+            m_slots_generation.clear();
+            m_slots_alive.clear();
+            m_free_list.clear();
         }
 
         // this function runs your lambda through all objects of the storage
@@ -694,7 +741,7 @@ namespace fe {
             return { index, m_slots_generation[index] };
         }
 
-    public: // temp
+    private:
         // devided to be more cache friendly
         std::vector<Slot>                              m_slots_object;
         std::vector<typename PointerT::GenerationType> m_slots_generation;

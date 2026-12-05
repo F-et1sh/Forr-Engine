@@ -331,7 +331,6 @@ namespace fe {
 
         RenderPass() = default;
         ~RenderPass() {
-            fe::logging::debug("Render pass destructor");
             this->destroy();
         }
 
@@ -367,11 +366,8 @@ namespace fe {
 
     private:
         void destroy() {
-            fe::logging::debug("Render pass destroying through the 'destory()'");
-
             if (destroy_function && mapped_data) {
                 destroy_function(mapped_data);
-                fe::logging::debug("Render pass destroyed");
             }
             destroy_function = nullptr;
             mapped_data      = nullptr;
@@ -384,7 +380,7 @@ namespace fe {
     struct RenderPassHandle;
 
     template <typename T>
-    struct RenderPassDestroy {  
+    struct RenderPassDestroy {
         void operator()(RenderGraph* render_graph, RenderPassHandle<T> render_pass_handle) const;
     };
 
@@ -501,8 +497,19 @@ namespace fe {
             RenderPass render_pass{};
             render_pass.name = name;
 
+            auto it = std::ranges::find_if(m_RenderPasses, [&name](const RenderPass& e) -> bool {
+                return e.name == name;
+            });
+
+            if (it != m_RenderPasses.end()) {
+                render_pass.name = std::string{ std::string(render_pass.name) + "_" + std::to_string(m_RenderPasses.size()) };
+                fe::logging::warning("Render passes' names must be unique. Changing \"%s\" to \"%s\"",
+                                     name.c_str(),
+                                     render_pass.name.c_str());
+            }
+
             RenderPassHandle<RenderPassT> render_pass_handle{};
-            render_pass_handle.render_pass_name = name;
+            render_pass_handle.render_pass_name = render_pass.name;
 
             if constexpr (!std::is_same_v<RenderPassDataT, EmptyRenderPassDataT>) {
                 std::byte*       mapped_data_raw = m_RenderPassesData.allocate(sizeof(std::decay_t<RenderPassDataT>), alignof(RenderPassDataT));
@@ -532,14 +539,19 @@ namespace fe {
 
         template <RenderPassConcept RenderPassT>
         void RemovePass(RenderPassHandle<RenderPassT> render_pass_handle) {
-            fe::logging::debug("removing render pass. passed generation : %llu. slot map generation : %llu",
-                               size_t(render_pass_handle.render_pass_ptr.generation()),
-                               size_t(m_RenderPasses.m_slots_generation[render_pass_handle.render_pass_ptr.index()]));
             m_RenderPasses.destroy(render_pass_handle.render_pass_ptr);
+            auto it = std::ranges::find(m_HandleQueue, render_pass_handle.render_pass_ptr);
+            if (it != m_HandleQueue.end()) {
+                m_HandleQueue.erase(it);
+            }
         }
 
         void RemovePass(fe::pointer<RenderPass> render_pass_ptr) {
             m_RenderPasses.destroy(render_pass_ptr);
+            auto it = std::ranges::find(m_HandleQueue, render_pass_ptr);
+            if (it != m_HandleQueue.end()) {
+                m_HandleQueue.erase(it);
+            }
         }
 
         RenderGraphCompileResult Compile();
@@ -553,8 +565,6 @@ namespace fe {
 
         void Clear();
 
-        size_t debug_render_passes_count() const { return m_RenderPasses.size(); }
-
     private:
         // @brief run Setup() for every added render pass and collect its required resources via fe::RenderGraphBuilder
         void collectRenderPasses(std::vector<CompiledRenderPass>& render_passes_dst, std::unordered_map<fe::string_hash, Resource>& resources_map);
@@ -567,8 +577,7 @@ namespace fe {
 
         // @brief translate 'fe::RenderGraph::CompiledRenderPass' to 'fe::RenderPass' and setup 'fe::RenderPass::compiled_image_barriers' and 'fe::RenderPass::compiled_buffer_barriers'
         void translateRenderPasses(std::vector<CompiledRenderPass>&               render_passes,
-                                   std::unordered_map<fe::string_hash, Resource>& resources_map_dst,
-                                   fe::typed_pointer_storage<RenderPass>&         used_render_passes_dst);
+                                   std::unordered_map<fe::string_hash, Resource>& resources_map_dst);
 
         // @brief setup resource lifetimes
         void calculateResourceLifetimes(std::unordered_map<fe::string_hash, ResourceLifetime>& resource_lifetimes);
@@ -618,12 +627,13 @@ namespace fe {
 
         fe::Arena                             m_RenderPassesData{ 16 * 1024 };
         fe::typed_pointer_storage<RenderPass> m_RenderPasses{};
+        // queue to execute only needed render passes
+        std::vector<fe::pointer<RenderPass>> m_HandleQueue{};
     };
 
     template <typename T>
     void RenderPassDestroy<T>::operator()(RenderGraph* render_graph, RenderPassHandle<T> render_pass_handle) const {
         if (render_graph) {
-            fe::logging::debug("Render pass destroying through the scoped handle");
             render_graph->RemovePass(render_pass_handle);
         }
     }

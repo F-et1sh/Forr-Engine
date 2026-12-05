@@ -31,15 +31,8 @@ fe::RenderGraphCompileResult fe::RenderGraph::Compile() {
     // after culling 'resources_map' is broken, so we can't use it anymore
     resources_map.clear();
 
-    // this is needed to translate 'fe::RenderGraph::CompiledRenderPass' to 'fe::RenderPass'
-    fe::typed_pointer_storage<RenderPass> used_render_passes{};
-    used_render_passes.reserve(render_passes.size());
-
     // translate 'fe::RenderGraph::CompiledRenderPass' to 'fe::RenderPass' and setup 'fe::RenderPass::compiled_image_barriers' and 'fe::RenderPass::compiled_buffer_barriers'
-    this->translateRenderPasses(render_passes, resources_map, used_render_passes);
-
-    m_RenderPasses.clear();
-    m_RenderPasses = std::move(used_render_passes);
+    this->translateRenderPasses(render_passes, resources_map);
 
     std::unordered_map<fe::string_hash, ResourceLifetime> resource_lifetimes{};
 
@@ -134,10 +127,10 @@ fe::RenderGraphCompileResult fe::RenderGraph::Compile() {
         }
     }
 
-    m_RenderPasses.for_each([&](RenderPass& render_pass, size_t i) {
+    for (size_t i = 0; i < m_HandleQueue.size(); i++) {
         CompiledRenderPass& compiled_render_pass = render_passes[i];
 
-        render_graph::BeginRenderPass& begin_command = render_pass.compiled_begin_command;
+        render_graph::BeginRenderPass& begin_command = m_RenderPasses.get(m_HandleQueue[i])->compiled_begin_command;
 
         begin_command.is_clears_color   = true;
         begin_command.is_clears_depth   = true;
@@ -172,7 +165,7 @@ fe::RenderGraphCompileResult fe::RenderGraph::Compile() {
                 begin_command.color_targets[begin_command.color_targets_count++] = graphics::TextureHandle::from_packed(image_barrier.handle.hashed_name); // be careful : hack
             }
         }
-    });
+    }
 
     //
     // Pass01 | read : []               , write :  ColorBuffer_v0
@@ -189,7 +182,8 @@ fe::RenderGraphCompileResult fe::RenderGraph::Compile() {
 }
 
 void fe::RenderGraph::SetupResourceBindings(const RenderGraphBindings& bindings) {
-    for (RenderPass& render_pass : m_RenderPasses) {
+    for (auto render_pass_ptr : m_HandleQueue) {
+        RenderPass& render_pass = *m_RenderPasses.get(render_pass_ptr);
 
         // images
 
@@ -253,7 +247,9 @@ fe::render_graph::CommandList fe::RenderGraph::Execute(const entt::registry& ren
     render_graph::CommandList render_command_list{};
     render_command_list.reserve(m_RenderPasses.size() * 1024); // size in bytes
 
-    m_RenderPasses.for_each([&](const RenderPass& render_pass) {
+    for (auto render_pass_ptr : m_HandleQueue) {
+        const RenderPass& render_pass = *m_RenderPasses.get(render_pass_ptr);
+
         RenderGraphContext context{ render_data };
         render_pass.execute_function(context, render_pass.mapped_data);
 
@@ -267,15 +263,15 @@ fe::render_graph::CommandList fe::RenderGraph::Execute(const entt::registry& ren
 
         render_command_list.append_command_list(context.command_list);
         render_command_list.enqueue(render_pass.compiled_end_command);
-    });
+    }
 
     return render_command_list;
 }
 
 void fe::RenderGraph::Clear() {
-    fe::logging::debug("clearing render graph");
     m_RenderPasses.clear();
     m_RenderPassesData.reset();
+    m_HandleQueue.clear();
 }
 
 void fe::RenderGraph::collectRenderPasses(std::vector<CompiledRenderPass>&               render_passes_dst,
@@ -564,8 +560,8 @@ void fe::RenderGraph::removeUnusedRenderPasses(std::vector<CompiledRenderPass>& 
 }
 
 void fe::RenderGraph::translateRenderPasses(std::vector<CompiledRenderPass>&               render_passes,
-                                            std::unordered_map<fe::string_hash, Resource>& resources_map_dst,
-                                            fe::typed_pointer_storage<RenderPass>&         used_render_passes_dst) {
+                                            std::unordered_map<fe::string_hash, Resource>& resources_map_dst) {
+    m_HandleQueue.reserve(render_passes.size());
     for (const CompiledRenderPass& render_pass : render_passes) {
         // find this render pass in 'fe::RenderGraph::m_RenderPasses'
         auto it = std::ranges::find_if(m_RenderPasses, [&render_pass](const RenderPass& this_render_pass) -> bool {
@@ -619,7 +615,7 @@ void fe::RenderGraph::translateRenderPasses(std::vector<CompiledRenderPass>&    
                 resources_map_dst[this_barrier.handle.hashed_name].old_state = write_barrier.new_state;
             }
 
-            std::ignore = used_render_passes_dst.emplace(std::move(*it));
+            m_HandleQueue.push_back(it.handle());
         }
     }
 }

@@ -1,5 +1,15 @@
 ﻿# Forr-Engine Devlog
 
+## 05.12.2026
+### Goal
+    remove debug 'pollution'
+
+### Done
+    copy-constructor prevented and move-constructor added for 'fe::typed_pointer_storage'. RenderGraph fixed. RTTI enabled in debug mode
+
+### Problem
+    -
+
 ## 29.11.2026
 ### Goal
     fix the crash after hot reload

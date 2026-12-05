@@ -340,19 +340,13 @@ void on_initialize(fe::context& context, fe::dll_api::module_context& self) {
     registry.emplace<game::component::MyComponent>(registry.create());
     registry.emplace<game::component::MyComponent>(registry.create());
 
-    fe::logging::info("Something's changed~ 11");
+    fe::logging::info("Something's changed~ 2");
 
     auto& renderer     = context.get<fe::IRenderer>();
     auto& render_graph = context.get<fe::RenderGraph>();
 
-    fe::logging::debug("BEFORE adding a new render pass : Render passes count : %llu",
-                       render_graph.debug_render_passes_count());
-
     auto forward_pass_handle = render_graph.AddPass<ForwardPass>(fe::fixed_string_view<32>{ "ForwardPass" });
     self.own_scoped(forward_pass_handle.make_scoped());
-
-    fe::logging::debug("AFTER adding a new render pass : Render passes count : %llu",
-                       render_graph.debug_render_passes_count());
 
     auto create_command_list = render_graph.Compile();
     auto mapping_result      = renderer.CreateRenderGraphResources(create_command_list);
