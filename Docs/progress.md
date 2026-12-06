@@ -13,6 +13,7 @@
     arguments passing for the user data in ECS systems and RenderGraph render passes provided
     scoped handle for systems provided
     'lifetime_tracker' added
+    'fe::RenderGraphCollector' got better
     
 ### Problem
     -

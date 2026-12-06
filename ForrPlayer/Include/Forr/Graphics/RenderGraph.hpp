@@ -25,8 +25,6 @@
 namespace fe {
     class IRenderer; // forward declaration
 
-    // TODO : rewrite
-    //
     // this structure is needed to collect only necessary components ( for example, MeshComponent ),
     //  ignoring others. And after collecting them, continue ECS calculation for frame N+1, while renderer
     //  is working on frame N
@@ -36,27 +34,32 @@ namespace fe {
         entt::registry render_registry{};
 
     public:
-        RenderGraphCollector(entt::registry& source_registry) {
+        RenderGraphCollector(const entt::registry& source_registry) {
             (copyComponentPool<Components>(source_registry), ...);
         }
         ~RenderGraphCollector() = default;
 
-        FORR_CLASS_MOVABLE(RenderGraphCollector)
-        FORR_CLASS_NONCOPYABLE(RenderGraphCollector)
+        FORR_CLASS_MOVABLEONLY(RenderGraphCollector)
 
         const entt::registry& getRegistry() const { return render_registry; }
+        entt::registry& getRegistry() { return render_registry; }
 
     private:
         template <typename T>
-        void copyComponentPool(entt::registry& source_registry) {
-            auto view = source_registry.view<T>();
+        void copyComponentPool(const entt::registry& source_registry) {
+            auto source_storage = source_registry.storage<T>();
+            if (!source_storage || source_storage->empty()) {
+                return;
+            }
 
-            for (auto entity : view) {
+            auto& dst_storage = render_registry.storage<T>();
+            dst_storage.reserve(source_storage->size());
+
+            for (const auto& [entity, component] : source_storage->each()) {
                 if (!render_registry.valid(entity)) {
                     std::ignore = render_registry.create(entity);
                 }
-
-                render_registry.emplace_or_replace<T>(entity, view.template get<T>(entity));
+                dst_storage.emplace(entity, component);
             }
         }
     };
