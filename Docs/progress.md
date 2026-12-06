@@ -7,6 +7,7 @@
 
 ### Done
     rendering logic moved to the host exe
+    'user context' logic added to 'fe::dll_api::module_context'
     
 ### Problem
     -

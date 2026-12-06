@@ -91,6 +91,9 @@ namespace fe::dll_api {
     // adding a render pass to the render graph, for example. this class guarantees that 'fe::RenderGraph::RemovePass()'
     // will called before the library unloaded
     class module_context {
+    private:
+        using user_data_deleter_func = void (*)(void*);
+
     public:
         module_context() = default;
         module_context(library_handle_raw library_handle_raw) : m_library_handle(library_handle_raw) {}
@@ -254,10 +257,14 @@ namespace fe::dll_api {
             m_cleanup.emplace_back(std::forward<Fn>(fn));
         }
 
-        // @brief call all lambdas added via 'module_context::on_unload()'
-        // ( this function runs them in reverse order ), set as 'nullptr' saved application desc
-        // that've been loaded from 'load_application_desc_symbol()' and free the library handle
+        // @brief frees the user data,
+        // calls all lambdas added via 'module_context::on_unload()' ( this function runs them in reverse order ),
+        // sets the saved application desc,
+        // that've been loaded from 'load_application_desc_symbol()', as 'nullptr'
+        // and free the library handle
+        // note that this function does not call the 'module_context::release_application()' - you have to call it yourself
         void unload() {
+            this->free_user_data();
             for (auto& fn : std::views::reverse(m_cleanup)) {
                 fn();
             }
@@ -273,6 +280,39 @@ namespace fe::dll_api {
             return m_library_handle.get();
         }
 
+        // @brief allocates memory for your context object.
+        // you can use this "user data" as your context, if you have to place to put your objects
+        //
+        // @tparam UserDataT type of your structure with your context object.
+        // this gives you an opportunity to create a structure, put some 'render_system', 'game_config' there and store it here
+        //
+        // @param args arguments to pass into the constructor of your context object ( 'UserDataT' )
+        //
+        // @returns raw pointer to the allocated object
+        template <typename UserDataT, typename... Args>
+        UserDataT* create_user_data(Args&&... args) {
+            using clean_t = std::decay_t<UserDataT>;
+            m_user_data = std::unique_ptr<void, user_data_deleter_func>(new clean_t(std::forward<Args>(args)...), [](void* ptr) { delete static_cast<clean_t*>(ptr); });
+            return this->get_user_data<clean_t>();
+        }
+
+        // @brief gives you the allocated ( via the 'module_context::create_user_data<>()' ) context object
+        //
+        // @tparam UserDataT type of your structure with your objects.
+        // this gives you an opportunity to create a structure, put some 'render_system', 'game_config' there and store it here
+        //
+        // @returns raw pointer to the allocated context object
+        template <typename UserDataT>
+        UserDataT* get_user_data() const noexcept {
+            return static_cast<UserDataT*>(m_user_data.get());
+        }
+
+        // @brief destroys the allocated ( via the 'module_context::create_user_data<>()' ) context object
+        // note that this function will be called automatically, if you won't
+        void free_user_data() noexcept {
+            m_user_data.reset();
+        }
+
     private:
         std::filesystem::path m_library_temp_path{};
         std::filesystem::path m_library_original_path{};
@@ -281,6 +321,8 @@ namespace fe::dll_api {
         application_desc* m_application_desc{};
 
         std::vector<std::move_only_function<void()>> m_cleanup{};
+
+        std::unique_ptr<void, user_data_deleter_func> m_user_data{ nullptr, [](void*) {} };
     };
 
 } // namespace fe::dll_api
