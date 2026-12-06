@@ -283,7 +283,13 @@ namespace fe {
             m_data[StrSize - 1] = '\0';
         }
 
-        constexpr explicit basic_fixed_string(StringT string) {
+        template <bool IsStringView2 = false>
+        constexpr basic_fixed_string(const basic_hashed_string<Element, IsStringView2>& hashed_string) {
+            std::copy_n(hashed_string.data(), hashed_string.size(), m_data.begin());
+            m_data[hashed_string.size() - 1] = '\0';
+        }
+
+        constexpr explicit basic_fixed_string(const StringT& string) {
             if (string.size() > N) {
                 throw std::length_error("String is too long");
             }
