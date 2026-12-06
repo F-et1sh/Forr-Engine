@@ -1,5 +1,16 @@
 ﻿# Forr-Engine Devlog
 
+## 06.12.2026
+### Goal
+    move rendering logic from external dll to the host exe
+    provide parents logic for the 'fe::component::Transform'
+
+### Done
+    rendering logic moved to the host exe
+    
+### Problem
+    -
+
 ## 05.12.2026
 ### Goal
     remove debug 'pollution'

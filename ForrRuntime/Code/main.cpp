@@ -144,6 +144,13 @@ int main(int argc, char* argv[]) {
             loaded_library.reload_if_changed(engine_context);
         }
 
+        auto& primary_window = *platform_system->getWindow(primary_window_handle);
+
+        primary_window.PollEvents();
+
+        main_event_bus->DispatchAll();
+        main_event_bus->Clear();
+
         loaded_library.update_application(engine_context);
     }
 
