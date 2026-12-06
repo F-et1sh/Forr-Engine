@@ -97,6 +97,6 @@ namespace fe {
         std::filesystem::path m_temp_directory{};
     };
 
-    FORR_INLINE FORR_STATIC path_manager& PATH = path_manager::Instance();
+    inline path_manager& PATH = path_manager::Instance();
 
 } // namespace fe

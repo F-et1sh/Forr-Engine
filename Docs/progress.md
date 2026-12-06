@@ -14,6 +14,7 @@
     scoped handle for systems provided
     'lifetime_tracker' added
     'fe::RenderGraphCollector' got better
+    'fe::PATH' fixed
     
 ### Problem
     -
