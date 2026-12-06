@@ -105,11 +105,11 @@ namespace fe {
     concept SystemConcept = requires(fe::context& context, SystemTraits<T>::SystemDataT& system_data) {
         { T::Initialize(context, system_data) } -> std::same_as<void>;
         { T::Update(context, system_data) } -> std::same_as<void>;
-        { T::Release(system_data) } -> std::same_as<void>;
+        { T::Release(context, system_data) } -> std::same_as<void>;
     } || requires(fe::context& context) {
         { T::Initialize(context) } -> std::same_as<void>;
         { T::Update(context) } -> std::same_as<void>;
-        { T::Release() } -> std::same_as<void>;
+        { T::Release(context) } -> std::same_as<void>;
     };
 
     struct System {
@@ -122,7 +122,10 @@ namespace fe {
 
         using InitializeFunction = void (*)(fe::context& context, void*);
         using UpdateFunction     = void (*)(fe::context& context, void*);
-        using ReleaseFunction    = void (*)(void*);
+        using ReleaseFunction    = void (*)(fe::context& context, void*);
+
+        // this functin frees system's data, while the 'ReleaseFunction' only calls its 'Release()' function
+        using FreeFunction = void(*)(void*);
 
         fe::fixed_string<32> name{};
         Stage                stage{};
@@ -133,10 +136,12 @@ namespace fe {
         UpdateFunction     update_function{};
         ReleaseFunction    release_function{};
 
+        FreeFunction free_function{};
+
         System() = default;
         ~System() {
-            if (release_function && mapped_data) {
-                release_function(mapped_data);
+            if (free_function && mapped_data) {
+                free_function(mapped_data);
             }
         }
 
@@ -181,8 +186,8 @@ namespace fe {
 
                 system.initialize_function = [](fe::context& context, void* system_data) { SystemT::Initialize(context, *reinterpret_cast<SystemDataT*>(system_data)); };
                 system.update_function     = [](fe::context& context, void* system_data) { SystemT::Update(context, *reinterpret_cast<SystemDataT*>(system_data)); };
-                system.release_function    = [](void* system_data) {
-                    SystemT::Release(*reinterpret_cast<SystemDataT*>(system_data));
+                system.release_function    = [](fe::context& context, void* system_data) { SystemT::Release(context, *reinterpret_cast<SystemDataT*>(system_data)); };
+                system.free_function = [](void* system_data) {
                     std::destroy_at(reinterpret_cast<SystemDataT*>(system_data));
                 };
             }
@@ -192,7 +197,7 @@ namespace fe {
 
                 system.initialize_function = [](fe::context& context, void* system_data) { SystemT::Initialize(context); };
                 system.update_function     = [](fe::context& context, void* system_data) { SystemT::Update(context); };
-                system.release_function    = [](void* system_data) { SystemT::Release(); };
+                system.release_function    = [](fe::context& context, void* system_data) { SystemT::Release(context); };
             }
 
             system_handle.system_ptr = m_Systems.create(std::move(system));
@@ -231,7 +236,7 @@ namespace fe {
 
             for (size_t i = 0; i < systems.size(); i++) {
                 const auto& system = *m_Systems.get(systems[i]);
-                system.release_function(system.mapped_data);
+                system.release_function(context, system.mapped_data);
             }
         }
 

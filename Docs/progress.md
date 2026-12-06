@@ -8,6 +8,7 @@
 ### Done
     rendering logic moved to the host exe
     'user context' logic added to 'fe::dll_api::module_context'
+    splitted the 'release' and 'free' logic in the ECS systems
     
 ### Problem
     -
