@@ -292,7 +292,7 @@ namespace fe::dll_api {
         template <typename UserDataT, typename... Args>
         UserDataT* create_user_data(Args&&... args) {
             using clean_t = std::decay_t<UserDataT>;
-            m_user_data = std::unique_ptr<void, user_data_deleter_func>(new clean_t(std::forward<Args>(args)...), [](void* ptr) { delete static_cast<clean_t*>(ptr); });
+            m_user_data = std::unique_ptr<void, user_data_deleter_func>(new clean_t(std::forward<Args>(args)...), [](void* ptr) { std::destroy_at(reinterpret_cast<UserDataT*>(ptr)); });
             return this->get_user_data<clean_t>();
         }
 
