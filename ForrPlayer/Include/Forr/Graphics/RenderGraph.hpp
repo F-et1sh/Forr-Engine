@@ -35,14 +35,24 @@ namespace fe {
 
     public:
         RenderGraphCollector(const entt::registry& source_registry) {
-            (copyComponentPool<Components>(source_registry), ...);
+            this->Update(source_registry);
         }
+        RenderGraphCollector()  = default;
         ~RenderGraphCollector() = default;
 
         FORR_CLASS_MOVABLEONLY(RenderGraphCollector)
 
+        void Update(const entt::registry& source_registry) {
+            this->Clear();
+            (copyComponentPool<Components>(source_registry), ...);
+        }
+
+        void Clear() {
+            render_registry.clear();
+        }
+
         const entt::registry& getRegistry() const { return render_registry; }
-        entt::registry& getRegistry() { return render_registry; }
+        entt::registry&       getRegistry() { return render_registry; }
 
     private:
         template <typename T>
