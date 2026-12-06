@@ -3,6 +3,7 @@
 ## 06.12.2026
 ### Goal
     move rendering logic from external dll to the host exe
+    provide logic to initialize user data in ECS systems and RenderGraph render passes
     provide parents logic for the 'fe::component::Transform'
 
 ### Done
