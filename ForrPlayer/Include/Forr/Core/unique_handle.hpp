@@ -12,6 +12,10 @@
 
 #pragma once
 #include <tuple>
+#include <vector>
+#include <functional>
+#include <ranges>
+#include <memory>
 
 #include "attributes.hpp"
 
@@ -102,5 +106,61 @@ namespace fe {
     // don't forget to put 'const noexcept' or just 'const'
     template <typename DestroyFn>
     using create_unique_handle = detail::unique_handle_traits_fn<decltype(&DestroyFn::operator())>::handle_type;
+
+    // @brief this class tracks the lifetime of your move-only RAII handles;
+    // you can use it to not create a field for every RAII handle you have to track
+    class lifetime_tracker {
+    public:
+        lifetime_tracker() = default;
+        ~lifetime_tracker() { this->free(); }
+
+        FORR_CLASS_NONCOPYABLE(lifetime_tracker)
+
+        lifetime_tracker(lifetime_tracker&& other) noexcept
+            : m_cleanup(std::move(other.m_cleanup)) {}
+
+        lifetime_tracker& operator=(lifetime_tracker&& other) noexcept {
+            if (this != &other) {
+                this->free();
+
+                m_cleanup = std::move(other.m_cleanup);
+            }
+            return *this;
+        }
+
+        // @brief takes ownership of a move-only RAII handle and tracks its lifetime;
+        // this function moves your scoped handle ( created via 'fe::create_unique_handle' ) and tracks its lifetime;
+        //
+        // @tparam HandleT a move-only handle type, usually created via 'fe::create_unique_handle'
+        //
+        // @param handle the RAII handle to take ownership of
+        //
+        // @returns lvalue reference of the stored handle
+        template <typename HandleT>
+            requires(!std::is_lvalue_reference_v<HandleT>)
+        HandleT& track(HandleT&& handle) {
+            auto     ptr = std::make_unique<HandleT>(std::forward<HandleT>(handle));
+            HandleT& ref = *ptr;
+            m_cleanup.emplace_back([p = std::move(ptr)]() {});
+            return ref;
+        }
+
+        // @brief call a lambda on 'lifetime_tracker::free()' or in the destructor
+        template <typename Fn>
+        void call_on_free(Fn&& fn) {
+            m_cleanup.emplace_back(std::forward<Fn>(fn));
+        }
+
+        // @brief call every lambda added by the 'lifetime_tracker::call_on_free()' and free every tracked handle; everything in reversed order
+        void free() {
+            for (auto& fn : std::views::reverse(m_cleanup)) {
+                fn();
+            }
+            m_cleanup.clear();
+        }
+
+    private:
+        std::vector<std::move_only_function<void()>> m_cleanup{};
+    };
 
 } // namespace fe

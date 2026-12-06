@@ -129,7 +129,7 @@ namespace fe::dll_api {
               m_library_original_path(std::move(other.m_library_original_path)),
               m_library_handle(std::move(other.m_library_handle)),
               m_application_desc(std::exchange(other.m_application_desc, nullptr)),
-              m_cleanup(std::move(other.m_cleanup)) {}
+              m_lifetime_tracker(std::move(other.m_lifetime_tracker)) {}
 
         module_context& operator=(module_context&& other) noexcept {
             if (this != &other) {
@@ -139,7 +139,7 @@ namespace fe::dll_api {
                 m_library_original_path = std::move(other.m_library_original_path);
                 m_library_handle        = std::move(other.m_library_handle);
                 m_application_desc      = std::exchange(other.m_application_desc, nullptr);
-                m_cleanup               = std::move(other.m_cleanup);
+                m_lifetime_tracker      = std::move(other.m_lifetime_tracker);
             }
             return *this;
         }
@@ -245,16 +245,13 @@ namespace fe::dll_api {
         template <typename ScopedHandleT>
             requires(!std::is_lvalue_reference_v<ScopedHandleT>)
         ScopedHandleT& own_scoped(ScopedHandleT&& scoped_handle) {
-            auto           ptr = std::make_unique<ScopedHandleT>(std::forward<ScopedHandleT>(scoped_handle));
-            ScopedHandleT& ref = *ptr;
-            m_cleanup.emplace_back([p = std::move(ptr)]() {});
-            return ref;
+            return m_lifetime_tracker.track(std::forward<ScopedHandleT>(scoped_handle));
         }
 
         // @brief add a lambda that will be called in the destructor
         template <typename Fn>
         void on_unload(Fn&& fn) {
-            m_cleanup.emplace_back(std::forward<Fn>(fn));
+            m_lifetime_tracker.call_on_free(std::forward<Fn>(fn));
         }
 
         // @brief frees the user data,
@@ -265,10 +262,7 @@ namespace fe::dll_api {
         // note that this function does not call the 'module_context::release_application()' - you have to call it yourself
         void unload() {
             this->free_user_data();
-            for (auto& fn : std::views::reverse(m_cleanup)) {
-                fn();
-            }
-            m_cleanup.clear();
+            m_lifetime_tracker.free();
             m_application_desc = nullptr;
             m_library_handle.reset();
         }
@@ -292,7 +286,7 @@ namespace fe::dll_api {
         template <typename UserDataT, typename... Args>
         UserDataT* create_user_data(Args&&... args) {
             using clean_t = std::decay_t<UserDataT>;
-            m_user_data = std::unique_ptr<void, user_data_deleter_func>(new clean_t(std::forward<Args>(args)...), [](void* ptr) { std::destroy_at(reinterpret_cast<UserDataT*>(ptr)); });
+            m_user_data   = std::unique_ptr<void, user_data_deleter_func>(new clean_t(std::forward<Args>(args)...), [](void* ptr) { std::destroy_at(reinterpret_cast<UserDataT*>(ptr)); });
             return this->get_user_data<clean_t>();
         }
 
@@ -320,7 +314,7 @@ namespace fe::dll_api {
         library_handle    m_library_handle{};
         application_desc* m_application_desc{};
 
-        std::vector<std::move_only_function<void()>> m_cleanup{};
+        fe::lifetime_tracker m_lifetime_tracker{};
 
         std::unique_ptr<void, user_data_deleter_func> m_user_data{ nullptr, [](void*) {} };
     };
