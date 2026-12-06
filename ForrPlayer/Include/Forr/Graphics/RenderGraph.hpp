@@ -554,14 +554,16 @@ namespace fe {
             }
         }
 
-        RenderGraphCompileResult Compile();
+        // @brief put this 'RenderGraphCompileResult' into the 'fe::IRenderer::CreateRenderGraphResources()',
+        // then look at 'fe::RenderGraph::SetupResourceBindings()' description
+        FORR_NODISCARD RenderGraphCompileResult Compile();
         // @brief after 'fe::RenderGraph::Compile()' you get 'fe::RenderGraphCompileResult' - you have to pass it into the renderer
         //  renderer should get you 'fe::RenderGraphBindings' to use it here;
         // basically, this function changes 'fe::RenderPass::compiled_image_barriers->hashed_name' to 'fe::RenderPass::compiled_image_barriers->texture_index'
         //  and the same for 'fe::RenderPass::compiled_buffer_barriers'
         void SetupResourceBindings(const RenderGraphBindings& bindings);
 
-        render_graph::CommandList Execute(const entt::registry& render_data);
+        FORR_NODISCARD render_graph::CommandList Execute(const entt::registry& render_data);
 
         void Clear();
 
