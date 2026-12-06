@@ -145,8 +145,8 @@ struct ForwardPass {
 
             fe::shader::ReflectedDescriptor specialized_parameter{ *it };
             specialized_parameter.descriptor_type = fe::shader::DescriptorType::STORAGE_BUFFER;
-            specialized_parameter.data.array_size      = 0;
-            specialized_parameter.data.size            = 0;
+            specialized_parameter.data.array_size = 0;
+            specialized_parameter.data.size       = 0;
 
             auto model_matrices_parameter_expected = builder.renderer.CreateParameter(fe::graphics::ParameterDesc::from(specialized_parameter));
             if (!model_matrices_parameter_expected.has_value()) {

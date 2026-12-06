@@ -490,8 +490,8 @@ namespace fe {
 
         FORR_CLASS_MOVABLEONLY(RenderGraph)
 
-        template <RenderPassConcept RenderPassT>
-        FORR_NODISCARD RenderPassHandle<RenderPassT> AddPass(fe::fixed_string_view<32> name) {
+        template <RenderPassConcept RenderPassT, typename... RenderPassDataArgs>
+        FORR_NODISCARD RenderPassHandle<RenderPassT> AddPass(fe::fixed_string_view<32> name, RenderPassDataArgs&&... render_pass_data_args) {
             using RenderPassDataT = RenderPassTraits<RenderPassT>::RenderPassDataT;
 
             RenderPass render_pass{};
@@ -513,7 +513,7 @@ namespace fe {
 
             if constexpr (!std::is_same_v<RenderPassDataT, EmptyRenderPassDataT>) {
                 std::byte*       mapped_data_raw = m_RenderPassesData.allocate(sizeof(std::decay_t<RenderPassDataT>), alignof(RenderPassDataT));
-                RenderPassDataT* mapped_data     = new (mapped_data_raw) RenderPassDataT();
+                RenderPassDataT* mapped_data     = std::construct_at(reinterpret_cast<RenderPassDataT*>(mapped_data_raw), std::forward<RenderPassDataArgs>(render_pass_data_args)...);
 
                 render_pass.mapped_data        = mapped_data;
                 render_pass_handle.mapped_data = mapped_data;

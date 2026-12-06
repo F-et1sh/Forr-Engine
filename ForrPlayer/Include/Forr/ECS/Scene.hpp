@@ -125,7 +125,7 @@ namespace fe {
         using ReleaseFunction    = void (*)(fe::context& context, void*);
 
         // this functin frees system's data, while the 'ReleaseFunction' only calls its 'Release()' function
-        using FreeFunction = void(*)(void*);
+        using FreeFunction = void (*)(void*);
 
         fe::fixed_string<32> name{};
         Stage                stage{};
@@ -166,8 +166,8 @@ namespace fe {
 
         FORR_CLASS_MOVABLEONLY(Scene)
 
-        template <SystemConcept SystemT>
-        FORR_NODISCARD SystemHandle<SystemT> AddSystem(fe::fixed_string_view<32> name, System::Stage stage = System::Stage::UPDATE) {
+        template <SystemConcept SystemT, typename... SystemDataArgs>
+        FORR_NODISCARD SystemHandle<SystemT> AddSystem(fe::fixed_string_view<32> name, System::Stage stage, SystemDataArgs&&... system_data_args) {
             using SystemDataT = SystemTraits<SystemT>::SystemDataT;
 
             System system{};
@@ -179,15 +179,15 @@ namespace fe {
 
             if constexpr (!std::is_same_v<SystemDataT, EmptySystemDataT>) {
                 std::byte*   mapped_data_raw = m_SystemsData.allocate(sizeof(std::decay_t<SystemDataT>), alignof(SystemDataT));
-                SystemDataT* mapped_data     = new (mapped_data_raw) SystemDataT();
+                SystemDataT* mapped_data     = std::construct_at(reinterpret_cast<SystemDataT*>(mapped_data_raw), std::forward<SystemDataArgs>(system_data_args)...);
 
-                system.mapped_data        = mapped_data;
-                system_handle.mapped_data = mapped_data;
+                system.mapped_data           = mapped_data;
+                system_handle.mapped_data    = mapped_data;
 
                 system.initialize_function = [](fe::context& context, void* system_data) { SystemT::Initialize(context, *reinterpret_cast<SystemDataT*>(system_data)); };
                 system.update_function     = [](fe::context& context, void* system_data) { SystemT::Update(context, *reinterpret_cast<SystemDataT*>(system_data)); };
                 system.release_function    = [](fe::context& context, void* system_data) { SystemT::Release(context, *reinterpret_cast<SystemDataT*>(system_data)); };
-                system.free_function = [](void* system_data) {
+                system.free_function       = [](void* system_data) {
                     std::destroy_at(reinterpret_cast<SystemDataT*>(system_data));
                 };
             }
@@ -203,6 +203,11 @@ namespace fe {
             system_handle.system_ptr = m_Systems.create(std::move(system));
 
             return system_handle;
+        }
+
+        template <SystemConcept SystemT, typename... SystemDataArgs>
+        FORR_NODISCARD SystemHandle<SystemT> AddSystem(fe::fixed_string_view<32> name, SystemDataArgs&&... system_data_args) {
+            return AddSystem<SystemT>(name, System::Stage::UPDATE, std::forward<SystemDataArgs>(system_data_args)...);
         }
 
         template <SystemConcept SystemT>
