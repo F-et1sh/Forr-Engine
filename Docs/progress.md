@@ -11,6 +11,7 @@
     'user context' logic added to 'fe::dll_api::module_context'
     splitted the 'release' and 'free' logic in the ECS systems
     arguments passing for the user data in ECS systems and RenderGraph render passes provided
+    scoped handle for systems provided
     
 ### Problem
     -

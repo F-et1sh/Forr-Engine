@@ -114,10 +114,13 @@ namespace fe {
 
     struct System {
         enum class Stage : uint8_t {
+            DISABLED,
             PRE_UPDATE,
             UPDATE,
             POST_UPDATE,
-            RENDER
+            RENDER,
+            // TODO : provide fixed update
+            //FIXED_UPDATE
         };
 
         using InitializeFunction = void (*)(fe::context& context, void*);
@@ -128,7 +131,7 @@ namespace fe {
         using FreeFunction = void (*)(void*);
 
         fe::fixed_string<32> name{};
-        Stage                stage{};
+        Stage                stage{ Stage::UPDATE };
 
         void* mapped_data{};
 
@@ -140,13 +143,57 @@ namespace fe {
 
         System() = default;
         ~System() {
+            this->destroy();
+        }
+
+        FORR_CLASS_NONCOPYABLE(System)
+
+        System(System&& other) noexcept
+            : name(std::move(other.name)),
+              stage(std::exchange(other.stage, Stage::DISABLED)),
+              mapped_data(std::exchange(other.mapped_data, nullptr)),
+              initialize_function(std::exchange(other.initialize_function, nullptr)),
+              update_function(std::exchange(other.update_function, nullptr)),
+              release_function(std::exchange(other.release_function, nullptr)),
+              free_function(std::move(other.free_function)) {}
+
+        System& operator=(System&& other) noexcept {
+            if (this != &other) {
+                this->destroy();
+
+                name                = std::move(other.name);
+                stage               = std::exchange(other.stage, Stage::DISABLED);
+                mapped_data         = std::exchange(other.mapped_data, nullptr);
+                initialize_function = std::exchange(other.initialize_function, nullptr);
+                update_function     = std::exchange(other.update_function, nullptr);
+                release_function    = std::exchange(other.release_function, nullptr);
+                free_function       = std::move(other.free_function);
+            }
+            return *this;
+        }
+
+    private:
+        void destroy() {
             if (free_function && mapped_data) {
                 free_function(mapped_data);
             }
+            free_function = nullptr;
+            mapped_data   = nullptr;
         }
-
-        FORR_CLASS_MOVABLEONLY(System)
     };
+
+    /* forward declarations */
+    class Scene;
+    template <SystemConcept SystemT>
+    struct SystemHandle;
+
+    template <typename T>
+    struct SystemDestroy {
+        void operator()(Scene* scene, SystemHandle<T> system_handle) const;
+    };
+
+    template <typename T>
+    using ScopedSystemHandle = fe::create_unique_handle<SystemDestroy<T>>;
 
     // this is the structure you get in 'fe::Scene::AddSystem<>' to
     //  access your mapped data and to remove the system if needed
@@ -157,6 +204,11 @@ namespace fe {
         SystemDataT*           mapped_data{};
         fe::pointer<System>    system_ptr{};
         fe::hashed_string_view system_name{};
+        Scene*                 scene{};
+
+        ScopedSystemHandle<SystemT> make_scoped() const {
+            return ScopedSystemHandle<SystemT>{ scene, *this };
+        }
     };
 
     class Scene {
@@ -181,8 +233,8 @@ namespace fe {
                 std::byte*   mapped_data_raw = m_SystemsData.allocate(sizeof(std::decay_t<SystemDataT>), alignof(SystemDataT));
                 SystemDataT* mapped_data     = std::construct_at(reinterpret_cast<SystemDataT*>(mapped_data_raw), std::forward<SystemDataArgs>(system_data_args)...);
 
-                system.mapped_data           = mapped_data;
-                system_handle.mapped_data    = mapped_data;
+                system.mapped_data        = mapped_data;
+                system_handle.mapped_data = mapped_data;
 
                 system.initialize_function = [](fe::context& context, void* system_data) { SystemT::Initialize(context, *reinterpret_cast<SystemDataT*>(system_data)); };
                 system.update_function     = [](fe::context& context, void* system_data) { SystemT::Update(context, *reinterpret_cast<SystemDataT*>(system_data)); };
@@ -201,6 +253,7 @@ namespace fe {
             }
 
             system_handle.system_ptr = m_Systems.create(std::move(system));
+            system_handle.scene      = this;
 
             return system_handle;
         }
@@ -215,12 +268,17 @@ namespace fe {
             m_Systems.destroy(system_handle.system_ptr);
         }
 
+        void RemoveSystem(fe::pointer<System> system_ptr) {
+            m_Systems.destroy(system_ptr);
+        }
+
         // TODO : provide ability to invoke something between the stages
         void InitializeSystems(fe::context& context) {
             auto systems = this->getSorted();
 
             for (size_t i = 0; i < systems.size(); i++) {
                 const auto& system = *m_Systems.get(systems[i]);
+                if (system.stage == System::Stage::DISABLED) continue;
                 system.initialize_function(context, system.mapped_data);
             }
         }
@@ -231,6 +289,7 @@ namespace fe {
 
             for (size_t i = 0; i < systems.size(); i++) {
                 const auto& system = *m_Systems.get(systems[i]);
+                if (system.stage == System::Stage::DISABLED) continue;
                 system.update_function(context, system.mapped_data);
             }
         }
@@ -241,6 +300,7 @@ namespace fe {
 
             for (size_t i = 0; i < systems.size(); i++) {
                 const auto& system = *m_Systems.get(systems[i]);
+                if (system.stage == System::Stage::DISABLED) continue;
                 system.release_function(context, system.mapped_data);
             }
         }
@@ -265,6 +325,13 @@ namespace fe {
         fe::typed_pointer_storage<System> m_Systems{};
         fe::Arena                         m_SystemsData{ 16 * 1024 };
     };
+
+    template <typename T>
+    void SystemDestroy<T>::operator()(Scene* scene, SystemHandle<T> system_handle) const {
+        if (scene) {
+            scene->RemoveSystem(system_handle);
+        }
+    }
 
     using ReactiveDirtyStorage = entt::reactive_mixin<entt::storage<void>>;
 
