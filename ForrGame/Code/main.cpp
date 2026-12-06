@@ -331,9 +331,28 @@ struct ForwardPass {
     ~ForwardPass() = default;
 };
 
+struct RenderSystemData {
+    std::vector<int> data{};
+
+    RenderSystemData(const std::vector<int>& data) : data(data) {}
+};
+
+struct RenderSystem {
+    static void Initialize(fe::context& context, RenderSystemData& data) {};
+    static void Update(fe::context& context, RenderSystemData& data) {};
+    static void Release(fe::context& context, RenderSystemData& data) {};
+};
+
+struct GameContext {
+    fe::Scene scene{};
+};
+
 void on_initialize(fe::context& context, fe::dll_api::module_context& self) {
-    //static std::unique_ptr<entt::registry> local_registry = std::make_unique<entt::registry>();
-    //context.emplace(local_registry, fe::make_hash("game"));
+    auto* game_context         = self.create_user_data<GameContext>();
+    auto  render_system_handle = game_context->scene.AddSystem<RenderSystem>("RenderSystem", fe::System::Stage::RENDER, std::vector<int>{ 32, 32 });
+    self.own_scoped(render_system_handle.make_scoped());
+
+    game_context->scene.InitializeSystems(context);
 
     auto& registry = context.get<entt::registry>();
 

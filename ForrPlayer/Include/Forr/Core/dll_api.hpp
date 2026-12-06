@@ -254,15 +254,15 @@ namespace fe::dll_api {
             m_lifetime_tracker.call_on_free(std::forward<Fn>(fn));
         }
 
-        // @brief frees the user data,
-        // calls all lambdas added via 'module_context::on_unload()' ( this function runs them in reverse order ),
+        // @brief calls all lambdas added via 'module_context::on_unload()' ( this function runs them in reverse order ),
+        // frees the user data
         // sets the saved application desc,
         // that've been loaded from 'load_application_desc_symbol()', as 'nullptr'
         // and free the library handle
         // note that this function does not call the 'module_context::release_application()' - you have to call it yourself
         void unload() {
-            this->free_user_data();
             m_lifetime_tracker.free();
+            this->free_user_data();
             m_application_desc = nullptr;
             m_library_handle.reset();
         }

@@ -155,7 +155,7 @@ namespace fe {
               initialize_function(std::exchange(other.initialize_function, nullptr)),
               update_function(std::exchange(other.update_function, nullptr)),
               release_function(std::exchange(other.release_function, nullptr)),
-              free_function(std::move(other.free_function)) {}
+              free_function(std::exchange(other.free_function, nullptr)) {}
 
         System& operator=(System&& other) noexcept {
             if (this != &other) {
@@ -167,7 +167,7 @@ namespace fe {
                 initialize_function = std::exchange(other.initialize_function, nullptr);
                 update_function     = std::exchange(other.update_function, nullptr);
                 release_function    = std::exchange(other.release_function, nullptr);
-                free_function       = std::move(other.free_function);
+                free_function       = std::exchange(other.free_function, nullptr);
             }
             return *this;
         }
@@ -250,6 +250,7 @@ namespace fe {
                 system.initialize_function = [](fe::context& context, void* system_data) { SystemT::Initialize(context); };
                 system.update_function     = [](fe::context& context, void* system_data) { SystemT::Update(context); };
                 system.release_function    = [](fe::context& context, void* system_data) { SystemT::Release(context); };
+                system.free_function       = [](void* system_data) {};
             }
 
             system_handle.system_ptr = m_Systems.create(std::move(system));
@@ -322,8 +323,8 @@ namespace fe {
         }
 
     private:
-        fe::typed_pointer_storage<System> m_Systems{};
         fe::Arena                         m_SystemsData{ 16 * 1024 };
+        fe::typed_pointer_storage<System> m_Systems{};
     };
 
     template <typename T>
