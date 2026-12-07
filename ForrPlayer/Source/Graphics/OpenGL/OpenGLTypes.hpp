@@ -14,6 +14,8 @@
 #pragma once
 #include "Forr/Core/pointer.hpp"
 #include "Forr/ResourceManagement/Resources.hpp"
+#include "Forr/Graphics/IRenderer.hpp"
+
 #include "OpenGLRAII.hpp"
 
 namespace fe {

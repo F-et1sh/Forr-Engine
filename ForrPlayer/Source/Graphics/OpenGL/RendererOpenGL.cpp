@@ -287,6 +287,31 @@ void fe::RendererOpenGL::BeginFrame() {
 
     m_FrameData[m_CurrentFrame].buffers_to_destroy.clear();
     m_FrameData[m_CurrentFrame].shader_programs_to_destory.clear();
+
+    m_ResourceManager.RunForEach<resource::Material>([&](resource::Material& material) {
+        if (material.is_dirty) return;
+
+        for (const auto& sampler : material.samplers) {
+            const auto* texture = m_ResourceManager.GetResource(sampler.texture_ptr);
+            if (!texture) {
+                fe::logging::warning("Failed to update material's sampler. Texture %llu ( as packed ) was nullptr",
+                                     sampler.texture_ptr.packed());
+                continue;
+            }
+
+            const auto* opengl_texture = m_Textures.get(texture->gpu_handle);
+            if (!opengl_texture) {
+                fe::logging::warning("Failed to update material's sampler. OpenGL texture %llu ( as packed ) from texture %llu ( as packed ) was nullptr",
+                                     texture->gpu_handle.packed(),
+                                     sampler.texture_ptr.packed());
+                continue;
+            }
+
+            std::memcpy(&material.buffer[sampler.offset],
+                        reinterpret_cast<const void*>(&opengl_texture->resident_id),
+                        sizeof(uint64_t));
+        }
+    });
 }
 
 void fe::RendererOpenGL::EndFrame(const render_graph::CommandList& render_command_list) {

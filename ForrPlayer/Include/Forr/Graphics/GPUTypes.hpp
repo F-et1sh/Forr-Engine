@@ -190,7 +190,7 @@ namespace fe {
             uint32_t               set{};
             uint32_t               binding{};
 
-            enum class ConversionErrors {
+            enum class ConversionErrors : uint8_t {
                 FAILED_TO_FIND_DESCRIPTOR,
                 FAILED_TO_GET_SHADER_FILE_DATA_RESOURCE
             };
@@ -298,6 +298,6 @@ namespace fe {
                                          render_graph::resource_generation,
                                          render_graph::resource_packed>;
 
-        using MeshHandle = fe::pointer<struct MeshTag>;
+        using MeshHandle     = fe::pointer<struct MeshTag>;
     } // namespace graphics
 } // namespace fe

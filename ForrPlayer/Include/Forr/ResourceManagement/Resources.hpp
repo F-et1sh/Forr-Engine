@@ -31,8 +31,7 @@
 //  DOD structure, not a high level resource
 namespace fe::resource {
 #define FORR_RESOURCE_BODY(T) \
-    FORR_CLASS_NONCOPYABLE(T) \
-    FORR_CLASS_MOVABLE(T)     \
+    FORR_CLASS_MOVABLEONLY(T) \
     //GUID guid{}; // for future serialization. TODO : move this to ResourceManager. TODO : provide UUID from Boost
 
     struct Texture {
@@ -138,17 +137,18 @@ namespace fe::resource {
         // buffer : [ data, data, null, data, null ]
         // samplers : [ offset 2, texture_ptr 0, offset 4, texture_ptr 2 ]
         //
-        // then, in GPU resource manager, while creating analogue of this material,
-        // it takes every sampler from 'samplers', creates its GPU analogue and assigns
+        // then, in IRenderer it takes every sampler from 'samplers', creates its GPU analogue and assigns
         // it to the 'buffer' of this material, according to 'offset' of the sampler
-        // both of this 'std::span's are stored in 'fe::ResourceStorage' like the structure they're in
-        std::span<Sampler> samplers{};
+        std::vector<Sampler> samplers{};
         // this buffer contains all raw data you pass to the shader
-        // both of this 'std::span's are stored in 'fe::ResourceStorage' like the structure they're in
+        // this 'std::span' is stored in 'fe::ResourceStorage' like like the 'fe::resource::Material' itself
         std::span<std::byte> buffer{};
 
         // basically, render pass sets pipeline flags, but if there is a material - it can override them
         PipelineFlags pipeline_flags_override{};
+
+        // a flag do mark materials that needs to be updated ( update samplers )
+        bool is_dirty{ true };
 
         Material()  = default;
         ~Material() = default;

@@ -1,5 +1,16 @@
 ﻿# Forr-Engine Devlog
 
+## 07.12.2026
+### Goal
+    make materials logic usable
+    provide parents logic for the 'fe::component::Transform'
+
+### Done
+    materials now updates in the 'fe::IRenderer::BeginFrame()'
+
+### Problem
+    -
+
 ## 06.12.2026
 ### Goal
     move rendering logic from external dll to the host exe

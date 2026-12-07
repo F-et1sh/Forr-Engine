@@ -30,6 +30,6 @@ public struct GlobalData {
     public column_major float4x4 projection;
 }
 
-public [[vk::binding(0, 1)]] ParameterBlock<TBuffer>    g_MaterialsRawData;
+public [[vk::binding(0, 1)]] ParameterBlock<TBuffer>                 g_MaterialsRawData;
 public [[vk::binding(1, 1)]] StructuredBuffer<column_major float4x4> g_ModelMatrices;
-public [[vk::binding(1, 2)]] ConstantBuffer<GlobalData> g_GlobalData;
+public [[vk::binding(1, 2)]] ConstantBuffer<GlobalData>              g_GlobalData;
