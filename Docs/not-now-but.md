@@ -1,5 +1,8 @@
 # Forr-Engine Not now, but :
 
+# Added 07.12.2026
+- provide parents logic for the 'fe::component::Transform'
+
 # Added 05.12.2026
 - rename 'fe::pointer' --> 'fe::handle', '*_ptr' --> '*_handle', 'pointer.hpp' --> 'handle.hpp' and 'fe::typed_pointer_storage' --> 'fe::handle_storage'
 

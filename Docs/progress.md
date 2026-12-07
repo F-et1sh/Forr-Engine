@@ -1,12 +1,23 @@
 ﻿# Forr-Engine Devlog
 
+## 08.12.2026
+### Goal
+    create tools to make materials' creation easier
+
+### Done
+    -
+
+### Problem
+    -
+
 ## 07.12.2026
 ### Goal
     make materials logic usable
-    provide parents logic for the 'fe::component::Transform'
+    provide parents logic for the 'fe::component::Transform' ( moved to 'not-now-but.md' )
 
 ### Done
     materials now updates in the 'fe::IRenderer::BeginFrame()'
+    a bug in 'fe::ResourceManager' fixed
 
 ### Problem
     -

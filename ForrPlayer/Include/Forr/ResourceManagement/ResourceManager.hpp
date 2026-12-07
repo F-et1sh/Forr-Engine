@@ -52,7 +52,7 @@ namespace fe {
         FORR_NODISCARD fe::pointer<T> CreateResource()
             requires std::default_initializable<T>
         {
-            return m_Storage.CreateResource();
+            return m_Storage.CreateResource<T>();
         }
 
         // TODO : wait till C++26
