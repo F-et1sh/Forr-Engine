@@ -166,8 +166,8 @@ void fe::RendererOpenGL::DestroyParameter(fe::graphics::ParameterHandle paramete
 }
 
 FORR_NODISCARD std::expected<fe::graphics::PipelineHandle, fe::graphics::PipelineCreationErrors> fe::RendererOpenGL::CreatePipeline(const graphics::PipelineDesc& pipeline_desc) {
-    //SlangParser slang_parser{}; // TODO : maybe provide some RAII to Slang parser
-    auto source_codes = SlangParser::BuildShaderSources(pipeline_desc, m_ResourceManager);
+    SlangParser slang_parser{};
+    auto source_codes = slang_parser.BuildShaderSources(pipeline_desc, m_ResourceManager);
 
     if (!source_codes.has_value()) {
         switch (source_codes.error()) {
