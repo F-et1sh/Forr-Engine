@@ -18,8 +18,8 @@ fe::RendererOpenGL::RendererOpenGL(const RendererDesc& desc,
                                    WindowHandle        primary_window_handle,
                                    ResourceManager&    resource_manager)
     : m_PlatformSystem(platform_system),
-      m_PrimaryWindow(*m_PlatformSystem.getWindow(primary_window_handle)),
-      m_ResourceManager(resource_manager) {
+      m_ResourceManager(resource_manager),
+      m_PrimaryWindow(*m_PlatformSystem.getWindow(primary_window_handle)) {
 
     m_GLFWwindow = (GLFWwindow*) m_PrimaryWindow.get().getNativeHandle();
 
@@ -166,8 +166,8 @@ void fe::RendererOpenGL::DestroyParameter(fe::graphics::ParameterHandle paramete
 }
 
 FORR_NODISCARD std::expected<fe::graphics::PipelineHandle, fe::graphics::PipelineCreationErrors> fe::RendererOpenGL::CreatePipeline(const graphics::PipelineDesc& pipeline_desc) {
-    SlangParser slang_parser{};
-    auto        source_codes = slang_parser.BuildShaderSources(pipeline_desc, m_ResourceManager);
+    //SlangParser slang_parser{}; // TODO : maybe provide some RAII to Slang parser
+    auto source_codes = SlangParser::BuildShaderSources(pipeline_desc, m_ResourceManager);
 
     if (!source_codes.has_value()) {
         switch (source_codes.error()) {
@@ -288,29 +288,47 @@ void fe::RendererOpenGL::BeginFrame() {
     m_FrameData[m_CurrentFrame].buffers_to_destroy.clear();
     m_FrameData[m_CurrentFrame].shader_programs_to_destory.clear();
 
-    m_ResourceManager.RunForEach<resource::Material>([&](resource::Material& material) {
-        if (material.is_dirty) return;
+    m_ResourceManager.RunForEach<resource::Material>([&](resource::Material& material, fe::pointer<resource::Material> material_ptr) {
+        if (!material.is_dirty) return;
 
         for (const auto& sampler : material.samplers) {
             const auto* texture = m_ResourceManager.GetResource(sampler.texture_ptr);
             if (!texture) {
-                fe::logging::warning("Failed to update material's sampler. Texture %llu ( as packed ) was nullptr",
+                fe::logging::warning("Failed to update material's sampler for material %llu ( as packed ). "
+                                     "Texture %llu ( as packed ) was nullptr",
+                                     material_ptr.packed(),
                                      sampler.texture_ptr.packed());
                 continue;
             }
 
             const auto* opengl_texture = m_Textures.get(texture->gpu_handle);
             if (!opengl_texture) {
-                fe::logging::warning("Failed to update material's sampler. OpenGL texture %llu ( as packed ) from texture %llu ( as packed ) was nullptr",
+                fe::logging::warning("Failed to update material's sampler for material %llu ( as packed ). "
+                                     "OpenGL texture %llu ( as packed ) from texture %llu ( as packed ) was nullptr",
+                                     material_ptr.packed(),
                                      texture->gpu_handle.packed(),
                                      sampler.texture_ptr.packed());
                 continue;
+            }
+
+            if (material.buffer.size() < sampler.offset + sizeof(opengl_texture->resident_id)) {
+                fe::logging::error("Failed to update material's sampler for material %llu ( as packed ). "
+                                   "The material's buffer was too little - %llu bytes and sampler's offset was %llu",
+                                   material_ptr.packed(),
+                                   texture->gpu_handle.packed(),
+                                   sampler.texture_ptr.packed(),
+                                   material.buffer.size(),
+                                   sampler.offset);
+                material.is_dirty = false;
+                return;
             }
 
             std::memcpy(&material.buffer[sampler.offset],
                         reinterpret_cast<const void*>(&opengl_texture->resident_id),
                         sizeof(uint64_t));
         }
+
+        material.is_dirty = false;
     });
 }
 

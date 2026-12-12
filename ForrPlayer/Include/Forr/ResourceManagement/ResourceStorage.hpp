@@ -30,7 +30,7 @@ namespace fe {
         template <resource::resource_t T>
         FORR_NODISCARD fe::pointer<T> CreateResource(T&& value) {
             auto& storage = this->GetStorage<T>();
-            return storage.create(std::move(value));
+            return storage.create(std::forward<T>(value));
         }
 
         template <resource::resource_t T>

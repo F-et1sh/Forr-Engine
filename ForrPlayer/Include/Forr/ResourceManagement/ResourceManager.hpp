@@ -45,7 +45,7 @@ namespace fe {
 
         template <resource::resource_t T>
         FORR_NODISCARD fe::pointer<T> CreateResource(T&& value) {
-            return m_Storage.CreateResource(std::move(value));
+            return m_Storage.CreateResource(std::forward<T>(value));
         }
 
         template <resource::resource_t T>

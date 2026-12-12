@@ -1,11 +1,11 @@
 ﻿# Forr-Engine Devlog
 
-## 08.12.2026
+## 12.12.2026
 ### Goal
     create tools to make materials' creation easier
 
 ### Done
-    -
+    a bug with materials fixed
 
 ### Problem
     -
