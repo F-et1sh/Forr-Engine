@@ -313,7 +313,7 @@ void fe::RendererOpenGL::BeginFrame() {
 
             if (material.buffer.size() < sampler.offset + sizeof(opengl_texture->resident_id)) {
                 fe::logging::error("Failed to update material's sampler for material %llu ( as packed ). "
-                                   "The material's buffer was too little - %llu bytes and sampler's offset was %llu",
+                                   "The material's buffer was too small - %llu bytes and sampler's offset was %llu",
                                    material_ptr.packed(),
                                    texture->gpu_handle.packed(),
                                    sampler.texture_ptr.packed(),

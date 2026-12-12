@@ -13,6 +13,8 @@
 #include "Forr/PCH/pch.hpp"
 #include "SlangParser.hpp"
 
+#include "Forr/Core/path.hpp"
+
 namespace fe {
     using ShaderDescriptor = shader::DescriptorType;
     using ShaderValue      = shader::ValueType;
@@ -364,8 +366,7 @@ fe::SlangParser::BuildShaderSources(const graphics::PipelineDesc& pipeline_desc,
     return source_codes;
 }
 
-std::expected<fe::resource::ShaderFileData, fe::SlangParser::ShaderFileDataErrors>
-fe::SlangParser::BuildShaderFileData(const std::filesystem::path& resource_full_path, const ResourceStorage& storage) {
+std::expected<fe::resource::ShaderFileData, fe::SlangParser::ShaderFileDataErrors> fe::SlangParser::BuildShaderFileData(const std::filesystem::path& resource_full_path) {
     resource::ShaderFileData shader_file_data{};
     shader_file_data.full_path = resource_full_path;
 
@@ -455,7 +456,7 @@ fe::SlangParser::BuildShaderFileData(const std::filesystem::path& resource_full_
                         const auto*            type_name_raw   = type_reflection->getName();
                         std::string            name            = type_name_raw ? type_name_raw : S_UNKNOWN_VARIABLE_NAME.data();
 
-                        constraints.emplace_back(std::move(name.c_str()));
+                        constraints.emplace_back(std::move(name));
                     }
                 }
 

@@ -15,16 +15,16 @@
 
 #include "Graphics/Slang/SlangParser.hpp"
 
-fe::pointer<fe::resource::ShaderFileData> fe::ShaderImporter::Import(ResourceStorage& storage, const std::filesystem::path& resource_full_path) {
-    SlangParser slang_parser{};
-    auto        shader_file_data_expected = slang_parser.BuildShaderFileData(resource_full_path, storage);
+fe::pointer<fe::resource::ShaderFileData> fe::ShaderImporter::Import(ResourceManager& resource_manager, const std::filesystem::path& resource_full_path) {
+    //SlangParser slang_parser{}; // TODO : maybe add some RAII to the Slang parser
+    auto        shader_file_data_expected = SlangParser::BuildShaderFileData(resource_full_path);
 
     if (!shader_file_data_expected.has_value()) {
         fe::logging::error("Slang -> Unified. Failed to load a shader\nPath : %s", resource_full_path.generic_string().c_str());
         return {};
     }
 
-    auto ptr = storage.CreateResource(std::move(shader_file_data_expected.value()));
+    auto ptr = resource_manager.CreateResource(std::move(*shader_file_data_expected));
     return ptr;
 
     //SlangParser parser{};
@@ -87,6 +87,4 @@ fe::pointer<fe::resource::ShaderFileData> fe::ShaderImporter::Import(ResourceSto
     //}
 
     //return ptr;
-
-    return {};
 }

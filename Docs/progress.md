@@ -6,6 +6,7 @@
 
 ### Done
     a bug with materials fixed
+    'fe::ResourceStorage', 'fe::ResourceImporter' and 'fe::ResourceCreator' are removed, because they all were too small. now everything in the 'fe::ResourceManager'
 
 ### Problem
     -

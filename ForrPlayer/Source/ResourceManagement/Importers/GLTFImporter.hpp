@@ -11,8 +11,7 @@
 ===============================================*/
 
 #pragma once
-#include "Forr/ResourceManagement/ResourceStorage.hpp"
-#include "Forr/ResourceManagement/Resources.hpp"
+#include "Forr/ResourceManagement/ResourceManager.hpp"
 
 #include "tiny_gltf.h"
 
@@ -21,11 +20,10 @@ namespace fe {
     public:
         const tinygltf::Model& model;
         resource::Model&       this_model;
+        ResourceManager&       resource_manager;
 
         std::vector<fe::pointer<resource::Texture>>  textures;
         std::vector<fe::pointer<resource::Material>> materials;
-
-        ResourceStorage& storage;
 
         // this needs to store index_count and index_offset of Mesh::Primitive
         uint32_t mesh_primitive_offset_index{};
@@ -45,18 +43,18 @@ namespace fe {
         GLTFImportContext()  = default;
         ~GLTFImportContext() = default;
 
-        GLTFImportContext(const tinygltf::Model& model, resource::Model& this_model, ResourceStorage& storage)
-            : model(model), this_model(this_model), storage(storage) {}
+        GLTFImportContext(const tinygltf::Model& model, resource::Model& this_model, ResourceManager& resource_manager)
+            : model(model), this_model(this_model), resource_manager(resource_manager) {}
     };
 
     class GLTFImporter {
     private:
-        inline static constexpr size_t JOINTS_COUNT = 128; // temp
+        constexpr static size_t JOINTS_COUNT = 128; // temp
     public:
         GLTFImporter()  = default;
         ~GLTFImporter() = default;
 
-        static fe::pointer<resource::Model> Import(ResourceStorage& storage, const std::filesystem::path& resource_full_path);
+        static fe::pointer<resource::Model> Import(ResourceManager& resource_manager, const std::filesystem::path& resource_full_path);
 
     private:
         static void loadNodes(GLTFImportContext& context);
@@ -70,8 +68,8 @@ namespace fe {
         static void loadAnimations(GLTFImportContext& context);
 
     private:
-        static fe::pointer<resource::Texture>  createTexture(const tinygltf::Model& model, uint32_t texture_index, ResourceStorage& storage);
-        static fe::pointer<resource::Material> createMaterial(GLTFImportContext& context, uint32_t tinygltf_material_index);
+        static fe::pointer<resource::Texture>  createTexture(ResourceManager& resource_manager, const tinygltf::Model& model, uint32_t texture_index);
+        static fe::pointer<resource::Material> createMaterial(ResourceManager& resource_manager, GLTFImportContext& context, uint32_t tinygltf_material_index);
 
     private:
         template <typename T>

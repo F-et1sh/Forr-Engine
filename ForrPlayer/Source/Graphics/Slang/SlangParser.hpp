@@ -54,7 +54,7 @@ namespace fe {
         FORR_NODISCARD static std::expected<shader::ProgramSources, ShaderBuildErrors> BuildShaderSources(const graphics::PipelineDesc& pipeline_desc, const ResourceManager& resource_manager);
 
         // TODO : return whole 'resource::ShaderFileData', then collapse this function, making the class more modular
-        FORR_NODISCARD static std::expected<resource::ShaderFileData, ShaderFileDataErrors> BuildShaderFileData(const std::filesystem::path& resource_full_path, const ResourceStorage& storage);
+        FORR_NODISCARD static std::expected<resource::ShaderFileData, ShaderFileDataErrors> BuildShaderFileData(const std::filesystem::path& resource_full_path);
 
     private:
         FORR_NODISCARD static std::expected<Slang::ComPtr<slang::IComponentType>,

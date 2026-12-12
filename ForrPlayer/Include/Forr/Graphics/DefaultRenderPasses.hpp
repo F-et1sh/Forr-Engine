@@ -11,6 +11,8 @@
 ===============================================*/
 
 #pragma once
+#include "Forr/Core/path.hpp"
+
 #include "Forr/ECS/Components.hpp"
 #include "DefaultPipelineBuilders.hpp"
 

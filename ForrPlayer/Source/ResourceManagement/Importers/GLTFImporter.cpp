@@ -15,7 +15,7 @@
 
 #include "MikkTSpace.hpp"
 
-fe::pointer<fe::resource::Model> fe::GLTFImporter::Import(ResourceStorage& storage, const std::filesystem::path& resource_full_path) {
+fe::pointer<fe::resource::Model> fe::GLTFImporter::Import(ResourceManager& resource_manager, const std::filesystem::path& resource_full_path) {
     tinygltf::Model    model{};
     tinygltf::TinyGLTF loader{};
     std::string        error{};
@@ -49,7 +49,7 @@ fe::pointer<fe::resource::Model> fe::GLTFImporter::Import(ResourceStorage& stora
 
     resource::Model this_model{};
 
-    GLTFImportContext context{ model, this_model, storage };
+    GLTFImportContext context{ model, this_model, resource_manager };
 
     GLTFImporter::loadNodes(context);
     GLTFImporter::loadSceneRoots(context);
@@ -59,7 +59,7 @@ fe::pointer<fe::resource::Model> fe::GLTFImporter::Import(ResourceStorage& stora
     GLTFImporter::loadMeshes(context);
     GLTFImporter::loadAnimations(context);
 
-    auto ptr = storage.CreateResource<resource::Model>(std::move(this_model));
+    auto ptr = resource_manager.CreateResource<resource::Model>(std::move(this_model));
     return ptr;
 }
 
@@ -167,7 +167,7 @@ void fe::GLTFImporter::loadTextures(GLTFImportContext& context) {
     context.textures.resize(context.model.textures.size());
 
     for (size_t i = 0; i < context.model.textures.size(); i++) {
-        context.textures[i] = GLTFImporter::createTexture(context.model, i, context.storage);
+        context.textures[i] = GLTFImporter::createTexture(context.resource_manager, context.model, i);
     }
 }
 
@@ -177,7 +177,7 @@ void fe::GLTFImporter::loadMaterials(GLTFImportContext& context) {
     context.materials.resize(context.model.materials.size());
 
     for (size_t i = 0; i < context.model.materials.size(); i++) {
-        context.materials[i] = GLTFImporter::createMaterial(context, i);
+        context.materials[i] = GLTFImporter::createMaterial(context.resource_manager, context, i);
     }
 }
 
@@ -411,7 +411,7 @@ void fe::GLTFImporter::loadAnimations(GLTFImportContext& context) {
     }
 }
 
-fe::pointer<Texture> fe::GLTFImporter::createTexture(const tinygltf::Model& model, uint32_t texture_index, ResourceStorage& storage) {
+fe::pointer<fe::resource::Texture> fe::GLTFImporter::createTexture(ResourceManager& resource_manager, const tinygltf::Model& model, uint32_t texture_index) {
     if (texture_index >= model.textures.size()) {
         fe::logging::warning("tinygltf -> Unified. Failed to create a texture. Texture index : %i\nFallbacks are not ready yet", texture_index);
         return {}; // TODO : think about fallbacks
@@ -524,7 +524,7 @@ fe::pointer<Texture> fe::GLTFImporter::createTexture(const tinygltf::Model& mode
     this_texture.height     = image.height;
     this_texture.target     = Texture::Target::TEXTURE_2D; // TODO : for what this thing even needed ?
 
-    size_t buffer_size = image.width * image.height * image.component;
+    size_t buffer_size = static_cast<size_t>(image.width) * image.height * image.component;
     this_texture.bytes = std::make_unique<unsigned char[]>(buffer_size);
 
     if (!image.image.empty() && buffer_size == image.image.size()) {
@@ -534,8 +534,6 @@ fe::pointer<Texture> fe::GLTFImporter::createTexture(const tinygltf::Model& mode
         fe::logging::error("tinygltf -> Unified. Failed to create a texture\nURI : %s", image.uri.c_str());
         return {}; // TODO : think about fallbacks
     }
-
-    auto ptr = storage.CreateResource<Texture>(std::move(this_texture));
 
     // TODO : think about - Is this really so much needed ?
     // Texture::ColorSpace::SRGB <-> Texture::ColorSpace::LINEAR
@@ -572,12 +570,12 @@ fe::pointer<Texture> fe::GLTFImporter::createTexture(const tinygltf::Model& mode
     //    }
     //}
 
-    return ptr;
+    auto ptr = resource_manager.CreateResource(std::move(this_texture));
 }
 
 #undef OPAQUE
 
-fe::pointer<Material> fe::GLTFImporter::createMaterial(GLTFImportContext& context, uint32_t tinygltf_material_index) {
+fe::pointer<Material> fe::GLTFImporter::createMaterial(ResourceManager& resource_manager, GLTFImportContext& context, uint32_t tinygltf_material_index) {
     const tinygltf::Material& material = context.model.materials[tinygltf_material_index];
     Material                  this_material{};
 

@@ -17,7 +17,7 @@
 
 using namespace fe::resource;
 
-fe::pointer<Texture> fe::TextureImporter::Import(ResourceStorage& storage, const std::filesystem::path& resource_full_path) {
+fe::pointer<Texture> fe::TextureImporter::Import(ResourceManager& resource_manager, const std::filesystem::path& resource_full_path) {
     int            width{};
     int            height{};
     int            components{};
@@ -72,6 +72,6 @@ fe::pointer<Texture> fe::TextureImporter::Import(ResourceStorage& storage, const
 
     stbi_image_free(bytes); // can be freed after copying
 
-    auto ptr = storage.CreateResource(std::move(texture));
+    auto ptr = resource_manager.CreateResource(std::move(texture));
     return ptr;
 }

@@ -11,7 +11,7 @@
 ===============================================*/
 
 #pragma once
-#include "Forr/ResourceManagement/ResourceStorage.hpp"
+#include "Forr/ResourceManagement/ResourceManager.hpp"
 
 namespace fe {
     class MaterialImporter {
@@ -19,6 +19,6 @@ namespace fe {
         MaterialImporter()  = default;
         ~MaterialImporter() = default;
 
-        static fe::pointer<resource::Material> Import(ResourceStorage& storage, const std::filesystem::path& resource_full_path);
+        static fe::pointer<resource::Material> Import(ResourceManager& resource_manager, const std::filesystem::path& resource_full_path);
     };
 }

@@ -15,7 +15,7 @@
 
 #include <fstream>
 
-fe::pointer<fe::resource::Material> fe::MaterialImporter::Import(ResourceStorage& storage, const std::filesystem::path& resource_full_path) {
+fe::pointer<fe::resource::Material> fe::MaterialImporter::Import(ResourceManager& resource_manager, const std::filesystem::path& resource_full_path) {
     //resource::Material this_material{};
 
     // TODO : provide material serializing and then this - importing

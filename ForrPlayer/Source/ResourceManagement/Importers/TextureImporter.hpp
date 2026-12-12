@@ -11,7 +11,7 @@
 ===============================================*/
 
 #pragma once
-#include "Forr/ResourceManagement/ResourceStorage.hpp"
+#include "Forr/ResourceManagement/ResourceManager.hpp"
 
 namespace fe {
     class TextureImporter {
@@ -19,6 +19,6 @@ namespace fe {
         TextureImporter()  = default;
         ~TextureImporter() = default;
 
-        static fe::pointer<resource::Texture> Import(ResourceStorage& storage, const std::filesystem::path& resource_full_path);
+        static fe::pointer<resource::Texture> Import(ResourceManager& resource_manager, const std::filesystem::path& resource_full_path);
     };
 } // namespace fe
