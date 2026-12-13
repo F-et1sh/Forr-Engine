@@ -114,10 +114,19 @@ fe::SlangParser::BuildShaderSources(const graphics::PipelineDesc& pipeline_desc,
             std::filesystem::path dependency_file_path{ dependency_file };
 
             // TODO : rewrite this part of code
-            if (dependency_file_path.has_extension() &&
-                dependency_file_path.extension().generic_u8string() == PATH.getShaderExtension() &&
-                dependency_file_path.replace_extension().has_extension() && dependency_file_path.replace_extension().extension() == ".hpp") {
-                dependency_file_path = dependency_file_path.replace_extension(); // remove extra '.slang', if it is an hpp file
+            //if (dependency_file_path.has_extension() &&
+            //    dependency_file_path.extension().generic_u8string() == PATH.getShaderExtension() &&
+            //    dependency_file_path.replace_extension().has_extension() && dependency_file_path.replace_extension().extension() == ".hpp") {
+            //    dependency_file_path = dependency_file_path.replace_extension(); // remove extra '.slang', if it is an hpp file
+            //}
+
+            fe::logging::debug("loading module %s", dependency_file_path.generic_u8string().c_str());
+
+            if (dependency_file_path.extension() == PATH.getShaderExtension()) {
+                if (dependency_file_path.replace_extension().extension() == ".hpp") {
+                    dependency_file_path = dependency_file_path.replace_extension();
+                    fe::logging::debug("replaced extension to %s", dependency_file_path.generic_u8string().c_str());
+                }
             }
 
             Slang::ComPtr<slang::IBlob> load_diagnostics{};
