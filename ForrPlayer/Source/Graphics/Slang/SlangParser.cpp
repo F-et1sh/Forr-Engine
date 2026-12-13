@@ -256,6 +256,7 @@ fe::SlangParser::BuildShaderSources(const graphics::PipelineDesc& pipeline_desc,
 
                     if (type_reflection) {
                         slang_argument = slang::SpecializationArg::fromType(type_reflection);
+                        break;
                     }
                 }
 
@@ -837,6 +838,23 @@ void fe::SlangParser::parseDescriptorTable(slang::VariableLayoutReflection* vari
     }
 
     if (variable_layout->getCategory() != SlangCategory::DescriptorTableSlot) {
+        if (variable_layout->getCategory() == SlangCategory::SubElementRegisterSpace) {
+
+            dst_descriptor.binding         = variable_layout->getOffset(slang::ParameterCategory::SubElementRegisterSpace);
+            dst_descriptor.set             = variable_layout->getBindingSpace(slang::ParameterCategory::SubElementRegisterSpace);
+            dst_descriptor.data.array_size = 1;
+            dst_descriptor.stage_flags     = static_cast<uint32_t>(ShaderType::NONE);
+
+            dst_descriptor.stage_flags |= static_cast<uint32_t>(ShaderType::VERTEX);
+            dst_descriptor.stage_flags |= static_cast<uint32_t>(ShaderType::FRAGMENT);
+            dst_descriptor.stage_flags |= static_cast<uint32_t>(ShaderType::COMPUTE);
+            dst_descriptor.stage_flags |= static_cast<uint32_t>(ShaderType::GEOMETRY);
+
+            auto* element_variable_layout = variable_layout->getTypeLayout()->getElementVarLayout();
+            fe::SlangParser::parseDescriptorTable(element_variable_layout, dst_descriptor);
+            return;
+        }
+
         fe::logging::error("fe::SlangParser::parseDescriptorTable() : variable_layout->getCategory() wasn't SlangCategory::DescriptorTableSlot\nvariable_layout->getCategory() : %i",
                            static_cast<uint32_t>(variable_layout->getCategory()));
         return;
