@@ -637,11 +637,20 @@ fe::SlangParser::BuildSpecializedParameterDesc(const shader::ReflectedDescriptor
         return {};
     }
 
-    slang::ProgramLayout* layout          = specialization_expected.value()->getLayout();
+    Slang::ComPtr<slang::IComponentType> linked_component_type{};
+    Slang::ComPtr<slang::IBlob>          linking_diagnostics{};
+    SlangResult                          linking_result = specialization_expected.value()->link(linked_component_type.writeRef(), linking_diagnostics.writeRef());
+    if (SLANG_FAILED(linking_result)) {
+        fe::logging::fatal("parameter specialization problem 5\n%s",
+                           linking_diagnostics.get());
+        return {};
+    }
+
+    slang::ProgramLayout* layout          = linked_component_type->getLayout();
     unsigned int          parameter_count = layout->getParameterCount();
 
     if (parameter_count == 0) {
-        fe::logging::fatal("parameter specialization problem 5");
+        fe::logging::fatal("parameter specialization problem 6");
         return {};
     }
 
