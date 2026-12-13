@@ -112,6 +112,12 @@ fe::SlangParser::BuildShaderSources(const graphics::PipelineDesc& pipeline_desc,
         for (uint32_t i = 0; i < dependency_count; i++) { // starting with '0', because it's already contains the main file
             const char* dependency_file = loaded_module_raw->getDependencyFilePath(i);
 
+            std::filesystem::path dependency_file_path{ dependency_file };
+            if (dependency_file_path.has_extension() &&
+                dependency_file_path.extension() == ".hpp") {
+                continue;
+            }
+
             Slang::ComPtr<slang::IBlob> load_diagnostics{};
             slang::IModule*             imported_module_raw = getSession()->loadModule(dependency_file, load_diagnostics.writeRef());
             if (imported_module_raw) {
@@ -407,18 +413,12 @@ std::expected<fe::resource::ShaderFileData, fe::SlangParser::ShaderFileDataError
     size_t dependency_count = slang_module->getDependencyFileCount();
     component_types.reserve(dependency_count);
     for (size_t i = 0; i < dependency_count; i++) { // starting with '0' here adds 'slang_module' itself too
-        const char*           dependency_file = slang_module->getDependencyFilePath(i);
+        const char* dependency_file = slang_module->getDependencyFilePath(i);
+
         std::filesystem::path dependency_file_path{ dependency_file };
-
-        fe::logging::debug("loading module %s", dependency_file_path.generic_u8string().c_str());
-
-        // TODO : rewrite this part of code
         if (dependency_file_path.has_extension() &&
-            dependency_file_path.extension().generic_u8string() == PATH.getShaderExtension() &&
-            dependency_file_path.replace_extension().has_extension() && dependency_file_path.replace_extension().extension() == ".hpp") {
-            dependency_file_path = dependency_file_path.replace_extension(); // remove extra '.slang', if it is an hpp file
-
-            fe::logging::debug("replaced path to %s", dependency_file_path.generic_u8string().c_str());
+            dependency_file_path.extension() == ".hpp") {
+            continue;
         }
 
         Slang::ComPtr<slang::IBlob> load_diagnostics{};

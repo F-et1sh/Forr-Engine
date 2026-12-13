@@ -1,5 +1,16 @@
 ﻿# Forr-Engine Devlog
 
+## 13.12.2026
+### Goal
+    fix Slang bug of including hpp files
+    create tools to make materials' creation easier
+
+### Done
+    -
+
+### Problem
+    -
+
 ## 12.12.2026
 ### Goal
     create tools to make materials' creation easier
