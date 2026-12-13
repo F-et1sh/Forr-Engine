@@ -80,7 +80,7 @@ namespace fe {
         FORR_NODISCARD static std::expected<graphics::ParameterDesc, graphics::ParameterSpecializationErrors>
         BuildSpecializedParameterDesc(const shader::ReflectedDescriptor&                 reflected_descriptor,
                                       const std::vector<shader::SpecializationArgument>& specialization_arguments,
-                                      resource::ShaderFileData&                          shader_file_data);
+                                      const resource::ShaderFileData&                    shader_file_data);
         // @brief create a buffer ( SSBO/UBO ) via its reflected data
         //
         // @returns fe::ParameterHandle is a variable that can be used in fe::IRenderer::BindBuffer() or fe::IRenderer::WriteParameter()

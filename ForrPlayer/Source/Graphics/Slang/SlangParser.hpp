@@ -57,7 +57,7 @@ namespace fe {
 
         FORR_NODISCARD static std::expected<graphics::ParameterDesc, ShaderSpecializationErrors> BuildSpecializedParameterDesc(const shader::ReflectedDescriptor&                 reflected_descriptor,
                                                                                                                                const std::vector<shader::SpecializationArgument>& specialization_arguments,
-                                                                                                                               resource::ShaderFileData&                          shader_file_data);
+                                                                                                                               const resource::ShaderFileData&                    shader_file_data);
 
     private:
         FORR_NODISCARD static std::expected<Slang::ComPtr<slang::IComponentType>,

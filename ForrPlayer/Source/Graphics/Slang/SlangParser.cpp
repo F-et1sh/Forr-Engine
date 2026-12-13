@@ -557,7 +557,7 @@ std::expected<fe::resource::ShaderFileData, fe::SlangParser::ShaderFileDataError
 std::expected<fe::graphics::ParameterDesc, fe::SlangParser::ShaderSpecializationErrors>
 fe::SlangParser::BuildSpecializedParameterDesc(const shader::ReflectedDescriptor&                 reflected_descriptor,
                                                const std::vector<shader::SpecializationArgument>& specialization_arguments,
-                                               resource::ShaderFileData&                          shader_file_data) {
+                                               const resource::ShaderFileData&                    shader_file_data) {
     graphics::ParameterDesc parameter_desc{};
 
     std::vector<Slang::ComPtr<slang::IModule>> loaded_modules{};
