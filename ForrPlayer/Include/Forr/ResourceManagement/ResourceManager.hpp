@@ -144,12 +144,8 @@ namespace fe {
             return this->m_MaterialsBuffer.allocate_span(size, alignment);
         }
 
-        FORR_NODISCARD constexpr std::byte* GetMaterialBufferData() noexcept {
-            return m_MaterialsBuffer.data();
-        }
-
-        FORR_NODISCARD constexpr const std::byte* GetMaterialBufferData() const noexcept {
-            return m_MaterialsBuffer.data();
+        FORR_NODISCARD constexpr std::span<const std::byte> GetMaterialBufferData() const noexcept {
+            return std::span{ m_MaterialsBuffer.data(), m_MaterialsBuffer.size() };
         }
 
     private:
@@ -161,7 +157,6 @@ namespace fe {
 
         // you can call 'fe::Arena::reinitialize()' if you want increase or decrease arena size
         fe::Arena m_MaterialsBuffer{ 16 * 1024 };
-        fe::Arena m_MaterialsSamplers{ 16 * 1024 };
     };
 
     // @brief marks resources loaded via this importer to destroy them while hot reloading

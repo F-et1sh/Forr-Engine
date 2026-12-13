@@ -167,7 +167,7 @@ void fe::RendererOpenGL::DestroyParameter(fe::graphics::ParameterHandle paramete
 
 FORR_NODISCARD std::expected<fe::graphics::PipelineHandle, fe::graphics::PipelineCreationErrors> fe::RendererOpenGL::CreatePipeline(const graphics::PipelineDesc& pipeline_desc) {
     SlangParser slang_parser{};
-    auto source_codes = slang_parser.BuildShaderSources(pipeline_desc, m_ResourceManager);
+    auto        source_codes = slang_parser.BuildShaderSources(pipeline_desc, m_ResourceManager);
 
     if (!source_codes.has_value()) {
         switch (source_codes.error()) {
@@ -400,6 +400,11 @@ GLuint fe::RendererOpenGL::createShaderProgramRaw(const shader::ProgramSources& 
             case shader::StageBits::FRAGMENT: opengl_type = GL_FRAGMENT_SHADER; break;
             case shader::StageBits::GEOMETRY: opengl_type = GL_GEOMETRY_SHADER; break;
             case shader::StageBits::COMPUTE : opengl_type = GL_COMPUTE_SHADER ; break;
+                
+            case shader::StageBits::NONE:
+                fe::logging::error("Failed to create an OpenGL shader program. StageBits was NONE");
+                return 0;
+                    break;
         }
         // clang-format on
 
@@ -438,12 +443,11 @@ GLuint fe::RendererOpenGL::createShaderProgramRaw(const shader::ProgramSources& 
         glDeleteProgram(opengl_shader_program_raw);
         return 0;
     }
-    else {
-        glLinkProgram(opengl_shader_program_raw);
-        glValidateProgram(opengl_shader_program_raw);
 
-        return opengl_shader_program_raw;
-    }
+    glLinkProgram(opengl_shader_program_raw);
+    glValidateProgram(opengl_shader_program_raw);
+
+    return opengl_shader_program_raw;
 }
 
 fe::graphics::TextureHandle fe::RendererOpenGL::createRenderGraphImage(const render_graph::ImageDesc& image_desc) {

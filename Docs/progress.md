@@ -8,6 +8,7 @@
 
 ### Done
     Slang bug fixed
+    now 'fe::ResourceManager::GetMaterialBufferData()' returns 'std::span<const std::byte>'. 'fe::ResourceManager::m_MaterialsSamplers' removed ( unused, using std::vector<> inside of the 'fe::resource::Material' now )
 
 ### Problem
     -
