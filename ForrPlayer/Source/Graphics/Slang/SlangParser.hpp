@@ -36,7 +36,6 @@ namespace fe {
         };
 
         enum class ShaderSpecializationErrors : uint8_t {
-            NOTHING_TO_SPECIALIZE,
             COMPOSED_PROGRAM_WAS_NULLPTR,
             WRONG_NUMBER_OF_SPECIALIZATION_PARAMETERS,
             FAILED_TO_SPECIALIZE
@@ -56,10 +55,14 @@ namespace fe {
         // TODO : return whole 'resource::ShaderFileData', then collapse this function, making the class more modular
         FORR_NODISCARD static std::expected<resource::ShaderFileData, ShaderFileDataErrors> BuildShaderFileData(const std::filesystem::path& resource_full_path);
 
+        FORR_NODISCARD static std::expected<graphics::ParameterDesc, ShaderSpecializationErrors> BuildSpecializedParameterDesc(const shader::ReflectedDescriptor&                 reflected_descriptor,
+                                                                                                                               const std::vector<shader::SpecializationArgument>& specialization_arguments,
+                                                                                                                               resource::ShaderFileData&                          shader_file_data);
+
     private:
         FORR_NODISCARD static std::expected<Slang::ComPtr<slang::IComponentType>,
                                             ShaderSpecializationErrors>
-        specialize(const graphics::PipelineDesc& pipeline_desc, slang::IComponentType* composed_program, std::vector<slang::IComponentType*>& component_types);
+        specialize(const std::vector<shader::SpecializationArgument>& specialization_arguments, slang::IComponentType* composed_program, std::vector<slang::IComponentType*>& component_types);
 
         // this reflects descriptors and push constants
         static void parseVariableRecursive(slang::VariableLayoutReflection*             variable_layout,

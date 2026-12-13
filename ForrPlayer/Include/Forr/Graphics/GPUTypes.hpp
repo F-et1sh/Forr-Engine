@@ -222,6 +222,10 @@ namespace fe {
             }
         };
 
+        enum class ParameterSpecializationErrors : uint8_t {
+            ERROR // TODO : fill this up
+        };
+
         enum class ParameterCreationErrors : uint8_t {
             FORGOT_TO_SPECIALIZE_GENERIC_DESCRIPTOR,
             UNSUPPORTED_DESCRIPTOR_TYPE,
@@ -298,6 +302,6 @@ namespace fe {
                                          render_graph::resource_generation,
                                          render_graph::resource_packed>;
 
-        using MeshHandle     = fe::pointer<struct MeshTag>;
+        using MeshHandle = fe::pointer<struct MeshTag>;
     } // namespace graphics
 } // namespace fe

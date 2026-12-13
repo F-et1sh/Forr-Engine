@@ -5,11 +5,13 @@
     provide passing objects' IDs to GPU ( via the 'glVertexAttribDivisor()' )
     fix Slang bug of including hpp files
     create tools to make materials' creation easier
+    provide parameter, material data and pipeline destroying via the 'fe::unique_handle'. it may crash the dll<->exe application in the future
 
 ### Done
     Slang bug fixed
     now 'fe::ResourceManager::GetMaterialBufferData()' returns 'std::span<const std::byte>'. 'fe::ResourceManager::m_MaterialsSamplers' removed ( unused, using std::vector<> inside of the 'fe::resource::Material' now )
-
+    'fe::IRenderer::BuildSpecializedParameterDesc()' provided
+    
 ### Problem
     -
 

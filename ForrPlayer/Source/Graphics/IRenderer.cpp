@@ -35,3 +35,15 @@ std::unique_ptr<fe::IRenderer> fe::IRenderer::Create(const RendererDesc& desc, I
 
     return result;
 }
+
+std::expected<fe::graphics::ParameterDesc, fe::graphics::ParameterSpecializationErrors>
+fe::IRenderer::BuildSpecializedParameterDesc(const shader::ReflectedDescriptor&                 reflected_descriptor,
+                                             const std::vector<shader::SpecializationArgument>& specialization_arguments,
+                                             resource::ShaderFileData&                          shader_file_data) {
+    fe::SlangParser slang_parser{};
+    auto result_expected = slang_parser.BuildSpecializedParameterDesc(reflected_descriptor, specialization_arguments, shader_file_data);
+    if (!result_expected.has_value()) {
+        return std::unexpected{ graphics::ParameterSpecializationErrors::ERROR };
+    }
+    return *result_expected;
+}

@@ -109,7 +109,7 @@ fe::SlangParser::BuildShaderSources(const graphics::PipelineDesc& pipeline_desc,
 
         uint32_t dependency_count = loaded_module_raw->getDependencyFileCount();
         loaded_modules.reserve(loaded_modules.size() + dependency_count);
-        for (uint32_t i = 0; i < dependency_count; i++) { // starting with '0', because it's already contains the main file
+        for (uint32_t i = 0; i < dependency_count; i++) {
             const char* dependency_file = loaded_module_raw->getDependencyFilePath(i);
 
             std::filesystem::path dependency_file_path{ dependency_file };
@@ -329,17 +329,13 @@ fe::SlangParser::BuildShaderSources(const graphics::PipelineDesc& pipeline_desc,
 
     Slang::ComPtr<slang::IComponentType> specialized_program{};
 
-    // specialize global parameters
-    auto specialization_expected = SlangParser::specialize(pipeline_desc, composed_program, component_types);
-    if (!specialization_expected.has_value()) {
-
-        if (specialization_expected.error() != ShaderSpecializationErrors::NOTHING_TO_SPECIALIZE) {
+    if (pipeline_desc.specialization.has_value()) {
+        // specialize global parameters
+        auto specialization_expected = SlangParser::specialize(pipeline_desc.specialization.value().global_arguments, composed_program, component_types);
+        if (!specialization_expected.has_value()) {
             return std::unexpected{ ShaderBuildErrors::FAILED_TO_SPECIALIZE_GLOBAL_PARAMETERS };
         }
 
-        specialized_program = composed_program.detach();
-    }
-    else {
         specialized_program = specialization_expected.value();
     }
 
@@ -424,7 +420,7 @@ std::expected<fe::resource::ShaderFileData, fe::SlangParser::ShaderFileDataError
         Slang::ComPtr<slang::IBlob> load_diagnostics{};
         slang::IModule*             imported_module = getSession()->loadModule(dependency_file, load_diagnostics.writeRef());
         if (imported_module) {
-            slang::ShaderReflection* module_reflection = imported_module->getLayout();
+            //slang::ShaderReflection* module_reflection = imported_module->getLayout();
 
             // fun though all defined entry points and collect information about them
             size_t defined_entry_point_count = imported_module->getDefinedEntryPointCount();
@@ -558,41 +554,148 @@ std::expected<fe::resource::ShaderFileData, fe::SlangParser::ShaderFileDataError
     return shader_file_data;
 }
 
-FORR_NODISCARD std::expected<Slang::ComPtr<slang::IComponentType>, fe::SlangParser::ShaderSpecializationErrors> fe::SlangParser::specialize(const graphics::PipelineDesc&        pipeline_desc,
-                                                                                                                                            slang::IComponentType*               composed_program,
-                                                                                                                                            std::vector<slang::IComponentType*>& component_types) {
-    // return if there is nothing to specialize
-    if (!pipeline_desc.specialization.has_value()) return std::unexpected{ ShaderSpecializationErrors::NOTHING_TO_SPECIALIZE };
+std::expected<fe::graphics::ParameterDesc, fe::SlangParser::ShaderSpecializationErrors>
+fe::SlangParser::BuildSpecializedParameterDesc(const shader::ReflectedDescriptor&                 reflected_descriptor,
+                                               const std::vector<shader::SpecializationArgument>& specialization_arguments,
+                                               resource::ShaderFileData&                          shader_file_data) {
+    graphics::ParameterDesc parameter_desc{};
 
+    std::vector<Slang::ComPtr<slang::IModule>> loaded_modules{};
+
+    {
+        if (shader_file_data.slang_serialized_data.empty() ||
+            shader_file_data.slang_serialized_data.data() == nullptr) {
+            //fe::logging::warning("Serialized Slang ( Unified ) -> Slang. Failed to deserialize shader file data's module. It was empty.\nContinuing building the shader codes");
+
+            fe::logging::fatal("parameter specialization problem 1");
+            return {};
+        }
+
+        Slang::ComPtr<ISlangBlob> blob{};
+        ISlangBlob*               blob_raw = slang_createBlob(shader_file_data.slang_serialized_data.data(),
+                                                              shader_file_data.slang_serialized_data.size());
+        blob.attach(blob_raw);
+
+        Slang::ComPtr<slang::IBlob> load_diagnostics{};
+        slang::IModule*             loaded_module_raw = getSession()->loadModuleFromIRBlob(reinterpret_cast<const char*>(shader_file_data.full_path.generic_u8string().c_str()),
+                                                                                           reinterpret_cast<const char*>(shader_file_data.full_path.generic_u8string().c_str()),
+                                                                                           blob_raw,
+                                                                                           load_diagnostics.writeRef());
+
+        if (!loaded_module_raw) {
+            //fe::logging::warning("Serialized Slang ( Unified ) -> Slang. Failed to deserialize shader file data's module. %s.\nContinuing building the shader codes",
+            //(const char*) load_diagnostics->getBufferPointer());
+
+            fe::logging::fatal("parameter specialization problem 2");
+            return {};
+        }
+
+        uint32_t dependency_count = loaded_module_raw->getDependencyFileCount();
+        loaded_modules.reserve(loaded_modules.size() + dependency_count);
+        for (uint32_t i = 0; i < dependency_count; i++) {
+            const char* dependency_file = loaded_module_raw->getDependencyFilePath(i);
+
+            std::filesystem::path dependency_file_path{ dependency_file };
+            if (dependency_file_path.has_extension() &&
+                dependency_file_path.extension() == ".hpp") {
+                continue;
+            }
+
+            Slang::ComPtr<slang::IBlob> load_diagnostics{};
+            slang::IModule*             imported_module_raw = getSession()->loadModule(dependency_file, load_diagnostics.writeRef());
+            if (imported_module_raw) {
+                loaded_modules.emplace_back(imported_module_raw);
+            }
+            else {
+                fe::logging::warning("Slang -> Unified. Failed to load a slang dependency module. Continuing loading\n%s",
+                                     (const char*) load_diagnostics->getBufferPointer());
+                continue;
+            }
+        }
+    }
+
+    std::vector<slang::IComponentType*> component_types{};
+    // add all loaded modules
+    component_types.append_range(loaded_modules);
+
+    Slang::ComPtr<slang::IComponentType> composed_program{};
+
+    Slang::ComPtr<slang::IBlob> composition_diagnostics{};
+    SlangResult                 composition_result = getSession()->createCompositeComponentType(component_types.data(),
+                                                                                                component_types.size(),
+                                                                                                composed_program.writeRef(),
+                                                                                                composition_diagnostics.writeRef());
+    if (SLANG_FAILED(composition_result)) {
+        fe::logging::fatal("parameter specialization problem 3");
+        return {};
+    }
+
+    auto specialization_expected = fe::SlangParser::specialize(specialization_arguments, composed_program, component_types);
+    if (!specialization_expected.has_value()) {
+        fe::logging::fatal("parameter specialization problem 4 with error code %llu",
+                           static_cast<size_t>(specialization_expected.error()));
+        return {};
+    }
+
+    slang::ProgramLayout* layout          = specialization_expected.value()->getLayout();
+    unsigned int          parameter_count = layout->getParameterCount();
+
+    if (parameter_count == 0) {
+        fe::logging::fatal("parameter specialization problem 5");
+        return {};
+    }
+
+    for (unsigned int i = 0; i < parameter_count; i++) {
+
+        slang::VariableLayoutReflection* variable_layout = layout->getParameterByIndex(i);
+        fe::logging::info("variable %s", variable_layout->getName());
+
+        if (variable_layout->getName() != reflected_descriptor.data.name) {
+            continue;
+        }
+
+        shader::ReflectedDescriptor descriptor_layout{};
+        SlangParser::parseDescriptorTable(variable_layout, descriptor_layout);
+
+        parameter_desc = graphics::ParameterDesc::from(descriptor_layout);
+
+        break;
+    }
+
+    return parameter_desc;
+}
+
+std::expected<Slang::ComPtr<slang::IComponentType>, fe::SlangParser::ShaderSpecializationErrors>
+fe::SlangParser::specialize(const std::vector<shader::SpecializationArgument>& specialization_arguments,
+                            slang::IComponentType*                             composed_program,
+                            std::vector<slang::IComponentType*>&               component_types) {
     if (!composed_program) {
         fe::logging::error("Failed to specialize global parameters. composed_program was nullptr");
         return std::unexpected{ ShaderSpecializationErrors::COMPOSED_PROGRAM_WAS_NULLPTR };
     }
 
-    const auto& specialization = pipeline_desc.specialization.value();
-
     uint32_t slang_specialization_parameters_count = composed_program->getSpecializationParamCount();
 
     // check if Slang and Unified match each other
-    if (slang_specialization_parameters_count != specialization.global_arguments.size()) {
+    if (slang_specialization_parameters_count != specialization_arguments.size()) {
         fe::logging::error("Failed to specialize global parameters. Slang specialization parameters count was %i, while there was %i argument(s)",
                            slang_specialization_parameters_count,
-                           specialization.global_arguments.size());
+                           specialization_arguments.size());
         return std::unexpected{ ShaderSpecializationErrors::WRONG_NUMBER_OF_SPECIALIZATION_PARAMETERS };
     }
 
-    std::vector<slang::SpecializationArg> specialization_arguments{};
-    specialization_arguments.resize(specialization.global_arguments.size(), {});
+    std::vector<slang::SpecializationArg> slang_specialization_arguments{};
+    slang_specialization_arguments.resize(specialization_arguments.size(), {});
 
     // this is needed because 'const char*' in 'slang::SpecializationArg::expr' must live till
     // calling the 'slang::IComponentType::specialize()' function
     std::vector<std::string> string_pool{};
 
     // collect specialization arguments
-    string_pool.reserve(specialization.global_arguments.size());
-    for (size_t i = 0; i < specialization.global_arguments.size(); i++) {
-        const auto& argument       = specialization.global_arguments[i];
-        auto&       slang_argument = specialization_arguments[i];
+    string_pool.reserve(specialization_arguments.size());
+    for (size_t i = 0; i < specialization_arguments.size(); i++) {
+        const auto& argument       = specialization_arguments[i];
+        auto&       slang_argument = slang_specialization_arguments[i];
 
         if (std::holds_alternative<fe::hashed_string>(argument.value)) {
             fe::hashed_string type_name = std::get<fe::hashed_string>(argument.value);
@@ -638,8 +741,8 @@ FORR_NODISCARD std::expected<Slang::ComPtr<slang::IComponentType>, fe::SlangPars
     Slang::ComPtr<slang::IComponentType> specialized_program{};
     Slang::ComPtr<slang::IBlob>          specialization_diagnostics{};
 
-    SlangResult result = composed_program->specialize(specialization_arguments.data(),
-                                                      specialization_arguments.size(),
+    SlangResult result = composed_program->specialize(slang_specialization_arguments.data(),
+                                                      slang_specialization_arguments.size(),
                                                       specialized_program.writeRef(),
                                                       specialization_diagnostics.writeRef());
     if (SLANG_FAILED(result)) {
