@@ -1,5 +1,8 @@
 # Forr-Engine Not now, but :
 
+# Added 13.12.2026
+- provide shader caching
+
 # Added 07.12.2026
 - provide parents logic for the 'fe::component::Transform'
 
