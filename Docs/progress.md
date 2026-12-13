@@ -2,11 +2,12 @@
 
 ## 13.12.2026
 ### Goal
+    provide passing objects' IDs to GPU ( via the 'glVertexAttribDivisor()' )
     fix Slang bug of including hpp files
     create tools to make materials' creation easier
 
 ### Done
-    -
+    Slang bug fixed
 
 ### Problem
     -
