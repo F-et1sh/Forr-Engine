@@ -664,10 +664,19 @@ fe::SlangParser::BuildSpecializedParameterDesc(const shader::ReflectedDescriptor
             continue;
         }
 
-        shader::ReflectedDescriptor descriptor_layout{};
-        SlangParser::parseDescriptorTable(variable_layout, descriptor_layout);
+        // TODO : rewrite everything here
 
-        parameter_desc = graphics::ParameterDesc::from(descriptor_layout);
+        std::vector<shader::ReflectedDescriptor>    descriptor_layouts{};
+        std::vector<shader::ReflectedPushConstants> push_constants{};
+        fe::SlangParser::parseVariableRecursive(variable_layout, descriptor_layouts, push_constants);
+
+        for (const auto& descriptor_layout : descriptor_layouts) {
+            if (descriptor_layout.data.name != reflected_descriptor.data.name) {
+                continue;
+            }
+
+            parameter_desc = graphics::ParameterDesc::from(descriptor_layout);
+        }
 
         break;
     }
@@ -838,23 +847,6 @@ void fe::SlangParser::parseDescriptorTable(slang::VariableLayoutReflection* vari
     }
 
     if (variable_layout->getCategory() != SlangCategory::DescriptorTableSlot) {
-        if (variable_layout->getCategory() == SlangCategory::SubElementRegisterSpace) {
-
-            dst_descriptor.binding         = variable_layout->getOffset(slang::ParameterCategory::SubElementRegisterSpace);
-            dst_descriptor.set             = variable_layout->getBindingSpace(slang::ParameterCategory::SubElementRegisterSpace);
-            dst_descriptor.data.array_size = 1;
-            dst_descriptor.stage_flags     = static_cast<uint32_t>(ShaderType::NONE);
-
-            dst_descriptor.stage_flags |= static_cast<uint32_t>(ShaderType::VERTEX);
-            dst_descriptor.stage_flags |= static_cast<uint32_t>(ShaderType::FRAGMENT);
-            dst_descriptor.stage_flags |= static_cast<uint32_t>(ShaderType::COMPUTE);
-            dst_descriptor.stage_flags |= static_cast<uint32_t>(ShaderType::GEOMETRY);
-
-            auto* element_variable_layout = variable_layout->getTypeLayout()->getElementVarLayout();
-            fe::SlangParser::parseDescriptorTable(element_variable_layout, dst_descriptor);
-            return;
-        }
-
         fe::logging::error("fe::SlangParser::parseDescriptorTable() : variable_layout->getCategory() wasn't SlangCategory::DescriptorTableSlot\nvariable_layout->getCategory() : %i",
                            static_cast<uint32_t>(variable_layout->getCategory()));
         return;
