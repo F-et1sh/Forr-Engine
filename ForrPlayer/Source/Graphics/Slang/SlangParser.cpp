@@ -49,7 +49,8 @@ fe::SlangParser::SlangParser(std::span<const char*> full_search_paths) {
     std::vector<slang::CompilerOptionEntry> compiler_option_entries{};
 
     slang::CompilerOptionEntry gl_layout_option{};
-    gl_layout_option.name            = slang::CompilerOptionName::VulkanUseGLLayout;
+    //gl_layout_option.name            = slang::CompilerOptionName::VulkanUseGLLayout;
+    gl_layout_option.name            = slang::CompilerOptionName::ForceDXLayout;
     gl_layout_option.value.kind      = slang::CompilerOptionValueKind::Int;
     gl_layout_option.value.intValue0 = 1;
     compiler_option_entries.push_back(gl_layout_option);
