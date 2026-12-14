@@ -208,7 +208,7 @@ void fe::RendererVulkan::resizeWindow() {
     vkDeviceWaitIdle(m_Device);
 }
 
-void fe::RendererVulkan::handleRenderQueue(const RenderPacket& render_packet) {
+//void fe::RendererVulkan::handleRenderQueue(const RenderPacket& render_packet) {
     //{ // temp
     //    auto glfw_window = (GLFWwindow*) m_PrimaryWindow.get().getNativeHandle();
 
@@ -283,7 +283,7 @@ void fe::RendererVulkan::handleRenderQueue(const RenderPacket& render_packet) {
 
     //    vkCmdDrawIndexed(command_buffer, draw_command.index_count, 1, draw_command.index_offset, 0, 0);
     //}
-}
+//}
 
 void fe::RendererVulkan::InitializeBase() {
     VK_CHECK_RESULT(volkInitialize());
@@ -565,45 +565,45 @@ void fe::RendererVulkan::InitializeFramebuffers() {
 }
 
 void fe::RendererVulkan::InitializeStorageBuffers() {
-    constexpr static size_t binding0_size = sizeof(glm::mat4) * 2 + sizeof(glm::mat4) * 100'000;
-    constexpr static size_t binding1_size = sizeof(GPULight) * 100'000;
-
-    // TODO : move into a helper-function
-    auto initialize_binding = [&](std::size_t frame_data_i, std::size_t binding_i, std::size_t buffer_size) {
-        VkBufferCreateInfo buffer_create_info{};
-        buffer_create_info.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
-        buffer_create_info.size  = buffer_size;
-        buffer_create_info.usage = VK_BUFFER_USAGE_STORAGE_BUFFER_BIT;
-
-        VkBuffer buffer_raw{};
-        VK_CHECK_RESULT(vkCreateBuffer(m_Device, &buffer_create_info, nullptr, &buffer_raw));
-        m_FrameData[frame_data_i].storage_buffer.bindings[binding_i].buffer.attach(m_Device, buffer_raw);
-
-        VkMemoryRequirements memory_requirements{};
-        vkGetBufferMemoryRequirements(m_Device, buffer_raw, &memory_requirements);
-
-        VkMemoryAllocateInfo memory_allocate_info{};
-        memory_allocate_info.sType           = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO;
-        memory_allocate_info.allocationSize  = memory_requirements.size;
-        memory_allocate_info.memoryTypeIndex = getMemoryTypeIndex(m_Context, memory_requirements.memoryTypeBits, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
-
-        VkDeviceMemory memory_raw{};
-        VK_CHECK_RESULT(vkAllocateMemory(m_Device, &memory_allocate_info, nullptr, &memory_raw));
-        m_FrameData[frame_data_i].storage_buffer.bindings[binding_i].memory.attach(m_Device, memory_raw);
-
-        constexpr static VkDeviceSize     offset = 0;
-        constexpr static VkMemoryMapFlags flags  = 0;
-
-        VK_CHECK_RESULT(vkBindBufferMemory(m_Device, buffer_raw, memory_raw, offset));
-        VK_CHECK_RESULT(vkMapMemory(m_Device, memory_raw, offset, VK_WHOLE_SIZE, flags, (void**) &m_FrameData[frame_data_i].storage_buffer.bindings[binding_i].mapped));
-    };
-
-    for (size_t i = 0; i < MAX_CONCURRENT_FRAMES; i++) {
-        m_FrameData[i].storage_buffer.bindings.resize(2);
-
-        initialize_binding(i, 0, binding0_size);
-        initialize_binding(i, 1, binding1_size);
-    }
+    //constexpr static size_t binding0_size = sizeof(glm::mat4) * 2 + sizeof(glm::mat4) * 100'000;
+    //constexpr static size_t binding1_size = sizeof(GPULight) * 100'000;
+    //
+    //// TODO : move into a helper-function
+    //auto initialize_binding = [&](std::size_t frame_data_i, std::size_t binding_i, std::size_t buffer_size) {
+    //    VkBufferCreateInfo buffer_create_info{};
+    //    buffer_create_info.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
+    //    buffer_create_info.size  = buffer_size;
+    //    buffer_create_info.usage = VK_BUFFER_USAGE_STORAGE_BUFFER_BIT;
+    //
+    //    VkBuffer buffer_raw{};
+    //    VK_CHECK_RESULT(vkCreateBuffer(m_Device, &buffer_create_info, nullptr, &buffer_raw));
+    //    m_FrameData[frame_data_i].storage_buffer.bindings[binding_i].buffer.attach(m_Device, buffer_raw);
+    //
+    //    VkMemoryRequirements memory_requirements{};
+    //    vkGetBufferMemoryRequirements(m_Device, buffer_raw, &memory_requirements);
+    //
+    //    VkMemoryAllocateInfo memory_allocate_info{};
+    //    memory_allocate_info.sType           = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO;
+    //    memory_allocate_info.allocationSize  = memory_requirements.size;
+    //    memory_allocate_info.memoryTypeIndex = getMemoryTypeIndex(m_Context, memory_requirements.memoryTypeBits, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
+    //
+    //    VkDeviceMemory memory_raw{};
+    //    VK_CHECK_RESULT(vkAllocateMemory(m_Device, &memory_allocate_info, nullptr, &memory_raw));
+    //    m_FrameData[frame_data_i].storage_buffer.bindings[binding_i].memory.attach(m_Device, memory_raw);
+    //
+    //    constexpr static VkDeviceSize     offset = 0;
+    //    constexpr static VkMemoryMapFlags flags  = 0;
+    //
+    //    VK_CHECK_RESULT(vkBindBufferMemory(m_Device, buffer_raw, memory_raw, offset));
+    //    VK_CHECK_RESULT(vkMapMemory(m_Device, memory_raw, offset, VK_WHOLE_SIZE, flags, (void**) &m_FrameData[frame_data_i].storage_buffer.bindings[binding_i].mapped));
+    //};
+    //
+    //for (size_t i = 0; i < MAX_CONCURRENT_FRAMES; i++) {
+    //    m_FrameData[i].storage_buffer.bindings.resize(2);
+    //
+    //    initialize_binding(i, 0, binding0_size);
+    //    initialize_binding(i, 1, binding1_size);
+    //}
 }
 
 void fe::RendererVulkan::InitializeDescriptors() {

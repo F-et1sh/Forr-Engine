@@ -43,7 +43,9 @@ fe::IRenderer::BuildSpecializedParameterDesc(const shader::ReflectedDescriptor& 
     fe::SlangParser slang_parser{};
     auto            result_expected = slang_parser.BuildSpecializedParameterDesc(reflected_descriptor, specialization_arguments, shader_file_data);
     if (!result_expected.has_value()) {
-        return std::unexpected{ graphics::ParameterSpecializationErrors::ERROR };
+        fe::logging::error("'fe::IRenderer::BuildSpecializedParameterDesc()' error : %llu",
+                           static_cast<size_t>(result_expected.error()));
+        return std::unexpected{ fe::graphics::ParameterSpecializationErrors::COMPOSED_PROGRAM_WAS_NULLPTR };
     }
     return *result_expected;
 }

@@ -33,8 +33,8 @@ namespace fe {
 
     class FORR_API RenderSystem {
     public:
-        RenderSystem(ResourceManager& resource_manager, entt::registry& registry, IRenderer& renderer, RenderPacket& render_packet);
-        ~RenderSystem();
+        //RenderSystem(ResourceManager& resource_manager, entt::registry& registry, IRenderer& renderer);
+        //~RenderSystem();
 
         void Update();
 
@@ -46,7 +46,7 @@ namespace fe {
         //void addToDrawList(fe::pointer<resource::Model> model_ptr, const glm::mat4& transform);
 
     private:
-        struct Impl;
-        std::unique_ptr<Impl> m_Impl{};
+       //struct Impl;
+        //std::unique_ptr<Impl> m_Impl{};
     };
 } // namespace fe

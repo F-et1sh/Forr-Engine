@@ -13,28 +13,28 @@
 #include "Forr/PCH/pch.hpp"
 #include "Forr/ECS/Systems/RenderSystem.hpp"
 
-struct fe::RenderSystem::Impl {
-    uint32_t m_CurrentInstanceIndex{};
+//struct fe::RenderSystem::Impl {
+//    uint32_t m_CurrentInstanceIndex{};
+//
+//    ResourceManager&                       m_ResourceManager;
+//    std::reference_wrapper<entt::registry> m_Registry; // testing std::reference_wrapper<>
+//    std::reference_wrapper<IRenderer>      m_Renderer; // testing std::reference_wrapper<>
+//    RenderPacket&                          m_RenderPacket;
+//
+//    std::vector<RenderMeshEntry> m_RenderMeshEntries{};
+//
+//    std::unordered_map<fe::pointer<resource::Model>, std::vector<RenderMeshEntry>> m_Table{};
+//
+//    Impl(ResourceManager& resource_manager, entt::registry& registry, IRenderer& renderer, RenderPacket& render_packet)
+//        : m_ResourceManager(resource_manager), m_Registry(registry), m_Renderer(renderer), m_RenderPacket(render_packet) {}
+//    ~Impl() = default;
+//};
+//
+//fe::RenderSystem::RenderSystem(ResourceManager& resource_manager, entt::registry& registry, IRenderer& renderer, RenderPacket& render_packet) {
+//    m_Impl = std::make_unique<Impl>(resource_manager, registry, renderer, render_packet);
+//}
 
-    ResourceManager&                       m_ResourceManager;
-    std::reference_wrapper<entt::registry> m_Registry; // testing std::reference_wrapper<>
-    std::reference_wrapper<IRenderer>      m_Renderer; // testing std::reference_wrapper<>
-    RenderPacket&                          m_RenderPacket;
-
-    std::vector<RenderMeshEntry> m_RenderMeshEntries{};
-
-    std::unordered_map<fe::pointer<resource::Model>, std::vector<RenderMeshEntry>> m_Table{};
-
-    Impl(ResourceManager& resource_manager, entt::registry& registry, IRenderer& renderer, RenderPacket& render_packet)
-        : m_ResourceManager(resource_manager), m_Registry(registry), m_Renderer(renderer), m_RenderPacket(render_packet) {}
-    ~Impl() = default;
-};
-
-fe::RenderSystem::RenderSystem(ResourceManager& resource_manager, entt::registry& registry, IRenderer& renderer, RenderPacket& render_packet) {
-    m_Impl = std::make_unique<Impl>(resource_manager, registry, renderer, render_packet);
-}
-
-fe::RenderSystem::~RenderSystem() = default;
+//fe::RenderSystem::~RenderSystem() = default;
 
 void fe::RenderSystem::Update() {
     //this->handleMeshComponents();

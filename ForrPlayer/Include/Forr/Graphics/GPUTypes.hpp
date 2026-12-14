@@ -32,9 +32,25 @@ namespace fe {
         seed ^= value + 0x9e3779b97f4a7c15 + (seed << 6) + (seed >> 2);
     };
 
-    using Index = uint32_t; // convert all to uint32_t ( at least for now )
+    struct Vertex {
+        glm::vec3 position{};
+        glm::vec3 normal{};
+        glm::vec2 texture_coord{};
+        //glm::u16vec4 joints{};
+        //glm::vec4    weights{};
+        //glm::vec4    tangent{};
 
-    //#pragma pack(pop) // pack(push, 1) // disabled for now
+        Vertex(const glm::vec3& position)
+            : position(position) {}
+
+        Vertex(const glm::vec3& position, const glm::vec3& normal)
+            : position(position), normal(normal) {}
+
+        Vertex()  = default;
+        ~Vertex() = default;
+    };
+
+    using Index = uint32_t; // convert all to uint32_t ( at least for now )
 
     using Vertices = std::vector<Vertex>;
     using Indices  = std::vector<Index>;

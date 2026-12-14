@@ -144,7 +144,7 @@ namespace fe {
 
     private: // Others
         void resizeWindow();
-        void handleRenderQueue(const RenderPacket& render_packet);
+        //void handleRenderQueue(const RenderPacket& render_packet);
 
     private:
         struct FrameData {
