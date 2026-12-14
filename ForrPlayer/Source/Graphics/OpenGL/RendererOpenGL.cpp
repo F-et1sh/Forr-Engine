@@ -317,8 +317,6 @@ void fe::RendererOpenGL::BeginFrame() {
                 fe::logging::error("Failed to update material's sampler for material %llu ( as packed ). "
                                    "The material's buffer was too small - %llu bytes and sampler's offset was %llu",
                                    material_ptr.packed(),
-                                   texture->gpu_handle.packed(),
-                                   sampler.texture_ptr.packed(),
                                    material.buffer.size(),
                                    sampler.offset);
                 material.is_dirty = false;
