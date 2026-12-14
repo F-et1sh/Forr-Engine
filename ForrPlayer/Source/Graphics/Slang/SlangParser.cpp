@@ -43,9 +43,19 @@ fe::SlangParser::SlangParser(std::span<const char*> full_search_paths) {
 
     target_desc.flags |= SLANG_TARGET_FLAG_GENERATE_WHOLE_PROGRAM;
 
-    session_desc.targets                  = &target_desc;
-    session_desc.targetCount              = 1;
-    session_desc.compilerOptionEntryCount = 0;
+    session_desc.targets     = &target_desc;
+    session_desc.targetCount = 1;
+
+    std::vector<slang::CompilerOptionEntry> compiler_option_entries{};
+
+    slang::CompilerOptionEntry gl_layout_option{};
+    gl_layout_option.name            = slang::CompilerOptionName::VulkanUseGLLayout;
+    gl_layout_option.value.kind      = slang::CompilerOptionValueKind::Int;
+    gl_layout_option.value.intValue0 = 1;
+    compiler_option_entries.push_back(gl_layout_option);
+
+    session_desc.compilerOptionEntries    = compiler_option_entries.data();
+    session_desc.compilerOptionEntryCount = static_cast<uint32_t>(compiler_option_entries.size());
 
     std::string shaders_path = reinterpret_cast<const char*>(PATH.getShadersPath().generic_u8string().c_str());
 

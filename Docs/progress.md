@@ -8,9 +8,10 @@
 ### Done
     'Graphics/Shared.hpp' added. 'Scripts/copy_to_shader.bat' added
     'fe::graphics::ParameterSpecializationErrors' filled
+    forcing Slang to use std430
     
 ### Problem
-    -
+    lack of time, Slang bugs
 
 ## 13.12.2026
 ### Goal
