@@ -569,7 +569,7 @@ fe::SlangParser::BuildSpecializedParameterDesc(const shader::ReflectedDescriptor
             //fe::logging::warning("Serialized Slang ( Unified ) -> Slang. Failed to deserialize shader file data's module. It was empty.\nContinuing building the shader codes");
 
             fe::logging::fatal("parameter specialization problem 1");
-            return {};
+            return std::unexpected{ SlangParser::ShaderSpecializationErrors::SERIALIZED_DATA_WAS_NULLPTR };
         }
 
         Slang::ComPtr<ISlangBlob> blob{};
@@ -588,7 +588,7 @@ fe::SlangParser::BuildSpecializedParameterDesc(const shader::ReflectedDescriptor
             //(const char*) load_diagnostics->getBufferPointer());
 
             fe::logging::fatal("parameter specialization problem 2");
-            return {};
+            return std::unexpected{ SlangParser::ShaderSpecializationErrors::FAILED_TO_EXTRACT_SERIALIZED_DATA };
         }
 
         uint32_t dependency_count = loaded_module_raw->getDependencyFileCount();
@@ -628,14 +628,14 @@ fe::SlangParser::BuildSpecializedParameterDesc(const shader::ReflectedDescriptor
                                                                                                 composition_diagnostics.writeRef());
     if (SLANG_FAILED(composition_result)) {
         fe::logging::fatal("parameter specialization problem 3");
-        return {};
+        return std::unexpected{ SlangParser::ShaderSpecializationErrors::COMPOSED_PROGRAM_WAS_NULLPTR };
     }
 
     auto specialization_expected = fe::SlangParser::specialize(specialization_arguments, composed_program, component_types);
     if (!specialization_expected.has_value()) {
         fe::logging::fatal("parameter specialization problem 4 with error code %llu",
                            static_cast<size_t>(specialization_expected.error()));
-        return {};
+        return std::unexpected{ specialization_expected.error() };
     }
 
     Slang::ComPtr<slang::IComponentType> linked_component_type{};
@@ -644,7 +644,7 @@ fe::SlangParser::BuildSpecializedParameterDesc(const shader::ReflectedDescriptor
     if (SLANG_FAILED(linking_result)) {
         fe::logging::fatal("parameter specialization problem 5\n%s",
                            linking_diagnostics.get());
-        return {};
+        return std::unexpected{ SlangParser::ShaderSpecializationErrors::FAILED_TO_LINK };
     }
 
     slang::ProgramLayout* layout          = linked_component_type->getLayout();
@@ -652,7 +652,7 @@ fe::SlangParser::BuildSpecializedParameterDesc(const shader::ReflectedDescriptor
 
     if (parameter_count == 0) {
         fe::logging::fatal("parameter specialization problem 6");
-        return {};
+        return std::unexpected{ SlangParser::ShaderSpecializationErrors::NOTHING_TO_SPECIALIZE };
     }
 
     for (unsigned int i = 0; i < parameter_count; i++) {

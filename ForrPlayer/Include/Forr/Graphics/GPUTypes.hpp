@@ -174,7 +174,13 @@ namespace fe {
         };
 
         enum class ParameterSpecializationErrors : uint8_t {
-            ERROR // TODO : fill this up
+            COMPOSED_PROGRAM_WAS_NULLPTR,
+            WRONG_NUMBER_OF_SPECIALIZATION_PARAMETERS,
+            FAILED_TO_SPECIALIZE,
+            SERIALIZED_DATA_WAS_NULLPTR,
+            FAILED_TO_EXTRACT_SERIALIZED_DATA,
+            FAILED_TO_LINK,
+            NOTHING_TO_SPECIALIZE
         };
 
         enum class ParameterCreationErrors : uint8_t {

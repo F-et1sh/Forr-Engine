@@ -7,6 +7,7 @@
 
 ### Done
     'Graphics/Shared.hpp' added. 'Scripts/copy_to_shader.bat' added
+    'fe::graphics::ParameterSpecializationErrors' filled
     
 ### Problem
     -

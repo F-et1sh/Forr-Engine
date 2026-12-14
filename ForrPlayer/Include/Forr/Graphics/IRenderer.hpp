@@ -48,17 +48,17 @@ namespace fe {
     };
 
     // TODO : remove this
-    struct RenderPacket {
-        std::vector<glm::mat4>   object_transforms{};
-        std::vector<DrawCommand> draw_commands{};
-        std::vector<GPULight>    lights{};
-
-        glm::mat4 projection_matrix{};
-        glm::mat4 view_matrix{};
-
-        RenderPacket()  = default;
-        ~RenderPacket() = default;
-    };
+    //struct RenderPacket {
+    //    std::vector<glm::mat4>   object_transforms{};
+    //    std::vector<DrawCommand> draw_commands{};
+    //    std::vector<GPULight>    lights{};
+    //
+    //    glm::mat4 projection_matrix{};
+    //    glm::mat4 view_matrix{};
+    //
+    //    RenderPacket()  = default;
+    //    ~RenderPacket() = default;
+    //};
 
     // TODO : make it changeable dynamically and remove this
     constexpr inline static size_t MAX_CONCURRENT_FRAMES = 2;
