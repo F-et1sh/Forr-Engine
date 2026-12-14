@@ -31,52 +31,24 @@
     using float3 = glm::vec3;
     using float4 = glm::vec4;
     using uint2  = glm::uvec2;
+    using uint = uint32_t;
 #else
+#ifdef SLANG_PUBLIC
+#undef SLANG_PUBLIC
+#endif
 #define SLANG_PUBLIC public
 #endif
 
 namespace fe {
-    //#pragma pack(push, 1) // disabled for now
-    struct Vertex {
-        float3 position{};
-        float3 normal{};
-        float2 texture_coord{};
-        //glm::u16vec4 joints{};
-        //glm::vec4    weights{};
-        //glm::vec4    tangent{};
-
-        Vertex(const float3& position)
-            : position(position) {}
-
-        Vertex(const float3& position, const float3& normal)
-            : position(position), normal(normal) {}
-
-        Vertex()  = default;
-        ~Vertex() = default;
-    };
-
-    // TODO : remove
-    struct alignas(16) GPULight {
-        //uint32_t type{};
-
-        //float range{};
-        //float inner_cone{};
-        //float outer_cone{};
-
-        float4 position{};
-        float4 direction{};
-        float4 color_intensity{};
-    };
-
     // TODO : remove
     // this structure only helps to calculate offsets while loading glTF model
     // you don't have to create structures like this, if you want to create your own material
-    struct alignas(16) GPUPBRMaterial {
-        uint64_t base_color_texture_handle{};
+    SLANG_PUBLIC struct GPUPBRMaterial {
+        SLANG_PUBLIC uint2 base_color_texture_handle;
     };
 
-    struct GPUInstanceData {
-        uint64_t matrix_id{};
-        uint64_t material_id{};
+    SLANG_PUBLIC struct GPUInstanceData {
+        SLANG_PUBLIC uint2 matrix_id;
+        SLANG_PUBLIC uint2 material_id;
     };
 } // namespace fe
