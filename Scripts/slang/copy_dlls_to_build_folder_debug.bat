@@ -11,6 +11,7 @@
 ::===============================================
 
 @echo off
+setlocal
 
 set OUTPUT_DIR=%~1
 set SOLUTION_DIR=%~2

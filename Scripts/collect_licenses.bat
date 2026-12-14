@@ -3,6 +3,7 @@
 :: it must be called from MS Visual Studio when build as Post Build Event
 
 @echo off
+setlocal
 
 set OUTPUT_DIR=%~1
 set SOLUTION_DIR=%~2

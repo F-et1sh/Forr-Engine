@@ -133,8 +133,8 @@ namespace fe::render_graph {
 
         ResourceBarrier() = default;
         ResourceBarrier(fe::string_hash hashed_name,
-                        ResourceState  old_state,
-                        ResourceState  new_state)
+                        ResourceState   old_state,
+                        ResourceState   new_state)
             : handle(ResourceHandle<IDType>{ hashed_name }), old_state(old_state), new_state(new_state) {}
     };
 
@@ -212,6 +212,19 @@ namespace fe::render_graph {
             : parameter_id(parameter_id), data(data) {}
     };
 
+    struct BindMesh {
+        graphics::MeshHandle mesh_handle{};
+    };
+
+    struct DrawVerticesInstanced {
+        RenderMode render_mode{};
+        uint32_t   index_count{}; // just 'uint32_t' for now
+        uint32_t   index_offset{};
+        uint32_t   instance_count{};
+        uint32_t   base_vertex{};
+        uint32_t   base_instance{};
+    };
+
     // temp
     struct EmptyDraw {
     };
@@ -228,6 +241,8 @@ namespace fe::render_graph {
     X(DrawModel)                     \
     X(BindBuffer)                    \
     X(WriteBuffer)                   \
+    X(BindMesh)                      \
+    X(DrawVerticesInstanced)         \
     X(EmptyDraw)
 
     enum class CommandType : uint8_t {

@@ -144,8 +144,7 @@ namespace fe {
         RenderGraphContext(const entt::registry& render_registry) : render_registry(render_registry) {}
         ~RenderGraphContext() = default;
 
-        FORR_CLASS_MOVABLE(RenderGraphContext)
-        FORR_CLASS_NONCOPYABLE(RenderGraphContext)
+        FORR_CLASS_MOVABLEONLY(RenderGraphContext)
     };
 
     // a proxy to gather setup commands from render pass
@@ -247,8 +246,7 @@ namespace fe {
             : resource_manager(resource_manager), renderer(renderer) {}
         ~RenderGraphBuilder() = default;
 
-        FORR_CLASS_MOVABLE(RenderGraphBuilder)
-        FORR_CLASS_NONCOPYABLE(RenderGraphBuilder)
+        FORR_CLASS_MOVABLEONLY(RenderGraphBuilder)
     };
 
     // this structure is needed for the 'fe::RenderGraph::Compile()'
@@ -260,8 +258,7 @@ namespace fe {
         RenderGraphCompileResult()  = default;
         ~RenderGraphCompileResult() = default;
 
-        FORR_CLASS_MOVABLE(RenderGraphCompileResult)
-        FORR_CLASS_NONCOPYABLE(RenderGraphCompileResult)
+        FORR_CLASS_MOVABLEONLY(RenderGraphCompileResult)
     };
 
     // this structure is needed for the 'fe::RenderGraph::SetupResourceBindings()'
@@ -272,8 +269,7 @@ namespace fe {
         RenderGraphBindings()  = default;
         ~RenderGraphBindings() = default;
 
-        FORR_CLASS_MOVABLE(RenderGraphBindings)
-        FORR_CLASS_NONCOPYABLE(RenderGraphBindings)
+        FORR_CLASS_MOVABLEONLY(RenderGraphBindings)
     };
 
     struct EmptyRenderPassDataT {};

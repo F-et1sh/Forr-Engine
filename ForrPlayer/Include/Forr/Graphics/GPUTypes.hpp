@@ -19,17 +19,7 @@
 #include "Forr/Core/logging.hpp"
 
 #include "ShaderReflection.hpp"
-
-#define GLM_FORCE_INTRINSICS
-#define GLM_ENABLE_EXPERIMENTAL
-//#define GLM_FORCE_DEPTH_ZERO_TO_ONE
-#include <glm/glm.hpp>
-#include <glm/gtc/quaternion.hpp>
-#include <glm/gtx/quaternion.hpp>
-#include <glm/gtc/matrix_transform.hpp>
-#include <glm/gtc/type_ptr.hpp>
-#include <glm/gtx/rotate_vector.hpp>
-#include <glm/gtx/vector_angle.hpp>
+#include "Shared.hpp"
 
 namespace fe {
     enum class GraphicsBackend : uint8_t {
@@ -40,45 +30,6 @@ namespace fe {
     // TODO : move this into Core
     static constexpr void hash_combine(std::size_t& seed, std::size_t value) noexcept {
         seed ^= value + 0x9e3779b97f4a7c15 + (seed << 6) + (seed >> 2);
-    };
-
-    //#pragma pack(push, 1) // disabled for now
-    struct Vertex {
-        glm::vec3 position{};
-        glm::vec3 normal{};
-        glm::vec2 texture_coord{};
-        //glm::u16vec4 joints{};
-        //glm::vec4    weights{};
-        //glm::vec4    tangent{};
-
-        Vertex(const glm::vec3& position)
-            : position(position) {}
-
-        Vertex(const glm::vec3& position, const glm::vec3& normal)
-            : position(position), normal(normal) {}
-
-        Vertex()  = default;
-        ~Vertex() = default;
-    };
-
-    // TODO : remove
-    struct alignas(16) GPULight {
-        //uint32_t type{};
-
-        //float range{};
-        //float inner_cone{};
-        //float outer_cone{};
-
-        glm::vec4 position{};
-        glm::vec4 direction{};
-        glm::vec4 color_intensity{};
-    };
-
-    // TODO : remove
-    // this structure only helps to calculate offsets while loading glTF model
-    // you don't have to create structures like this, if you want to create your own material
-    struct alignas(16) GPUPBRMaterial {
-        std::uint64_t base_color_texture_handle{};
     };
 
     using Index = uint32_t; // convert all to uint32_t ( at least for now )

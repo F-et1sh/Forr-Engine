@@ -1,5 +1,16 @@
 ﻿# Forr-Engine Devlog
 
+## 14.12.2026
+### Goal
+    create tools to make materials' creation easier
+    provide parameter, material data and pipeline destroying via the 'fe::unique_handle'. it may crash the dll<->exe application in the future ( moved to 'not-not-but.md' ) 
+
+### Done
+    'Graphics/Shared.hpp' added. 'Scripts/copy_to_shader.bat' added
+    
+### Problem
+    -
+
 ## 13.12.2026
 ### Goal
     provide passing objects' IDs to GPU ( via the 'glVertexAttribDivisor()' )

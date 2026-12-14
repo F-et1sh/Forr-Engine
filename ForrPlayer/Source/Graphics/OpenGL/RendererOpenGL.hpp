@@ -40,14 +40,16 @@ namespace fe {
 
         RenderGraphBindings CreateRenderGraphResources(const RenderGraphCompileResult& compile_result) override;
 
-        std::expected<graphics::ParameterHandle, graphics::ParameterCreationErrors> CreateParameter(const graphics::ParameterDesc& parameter_desc) override;
-        void                                                                        BindParameter(graphics::ParameterHandle parameter_id) override;
-        void                                                                        WriteParameter(graphics::ParameterHandle parameter_id, std::span<const std::byte> data) override;
-        void                                                                        DestroyParameter(graphics::ParameterHandle parameter_id) override;
+        std::expected<graphics::ParameterHandle, graphics::ParameterCreationErrors>
+             CreateParameter(const graphics::ParameterDesc& parameter_desc) override;
+        void BindParameter(graphics::ParameterHandle parameter_id) override;
+        void WriteParameter(graphics::ParameterHandle parameter_id, std::span<const std::byte> data) override;
+        void DestroyParameter(graphics::ParameterHandle parameter_id) override;
 
-        FORR_NODISCARD std::expected<graphics::PipelineHandle, graphics::PipelineCreationErrors> CreatePipeline(const graphics::PipelineDesc& pipeline_desc) override;
-        void                                                                                     BindPipeline(graphics::PipelineHandle pipeline_id) override;
-        void                                                                                     DestroyPipeline(graphics::PipelineHandle pipeline_id) override;
+        FORR_NODISCARD std::expected<graphics::PipelineHandle, graphics::PipelineCreationErrors>
+                       CreatePipeline(const graphics::PipelineDesc& pipeline_desc) override;
+        void           BindPipeline(graphics::PipelineHandle pipeline_id) override;
+        void           DestroyPipeline(graphics::PipelineHandle pipeline_id) override;
 
         void BeginFrame() override;
         void EndFrame(const render_graph::CommandList& render_command_list) override;
@@ -63,8 +65,8 @@ namespace fe {
         graphics::TextureHandle createRenderGraphImage(const render_graph::ImageDesc& image_desc);
         graphics::BufferHandle  createRenderGraphBuffer(const render_graph::BufferDesc& buffer_desc);
 
-        graphics::TextureHandle  createTexture(const resource::Texture& texture);
-        graphics::MeshHandle     createMesh(const resource::Model::Mesh& mesh);
+        graphics::TextureHandle createTexture(const resource::Texture& texture);
+        graphics::MeshHandle    createMesh(const resource::Model::Mesh& mesh);
 
     private:
         void handleCommand(const render_graph::ImageBarrier& command);
@@ -77,6 +79,8 @@ namespace fe {
         void handleCommand(const render_graph::BindBuffer& command);
         void handleCommand(const render_graph::WriteBuffer& command);
         void handleCommand(const render_graph::EmptyDraw& command);
+        void handleCommand(const render_graph::DrawVerticesInstanced& command);
+        void handleCommand(const render_graph::BindMesh& command);
 
     private:
         ResourceManager& m_ResourceManager;

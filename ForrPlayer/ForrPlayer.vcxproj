@@ -78,8 +78,9 @@
       <AdditionalDependencies>glfw3.lib;volk.lib;slang.lib;slang-glsl-module.lib;slang-compiler.lib;slang-glslang.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
     <PostBuildEvent>
-      <Command>call "$(ProjectDir)..\Scripts\collect_licenses.bat" $(TargetDir) "$(ProjectDir)..\"
-call "$(ProjectDir)..\Scripts\slang\copy_dlls_to_build_folder_debug.bat" $(TargetDir) $(SolutionDir) "$(ProjectDir)..\External\slang\build\Debug\bin"</Command>
+      <Command>call "$(ProjectDir)..\Scripts\collect_licenses.bat" "$(TargetDir)." "$(ProjectDir).."
+call "$(ProjectDir)..\Scripts\slang\copy_dlls_to_build_folder_debug.bat" "$(TargetDir)." "$(SolutionDir)." "$(ProjectDir)..\External\slang\build\Debug\bin"
+call "$(ProjectDir)..\Scripts\copy_to_shader.bat" "$(ProjectDir).."</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
@@ -109,8 +110,9 @@ call "$(ProjectDir)..\Scripts\slang\copy_dlls_to_build_folder_debug.bat" $(Targe
       <AdditionalDependencies>glfw3.lib;volk.lib;slang.lib;slang-glsl-module.lib;slang-compiler.lib;slang-glslang.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
     <PostBuildEvent>
-      <Command>call "$(ProjectDir)..\Scripts\collect_licenses.bat" $(TargetDir) "$(ProjectDir)..\"
-call "$(ProjectDir)..\Scripts\slang\copy_dlls_to_build_folder_release.bat" $(TargetDir) $(SolutionDir) "$(ProjectDir)..\External\slang\build\Release\bin"</Command>
+      <Command>call "$(ProjectDir)..\Scripts\collect_licenses.bat" "$(TargetDir)." "$(ProjectDir).."
+call "$(ProjectDir)..\Scripts\slang\copy_dlls_to_build_folder_release.bat" "$(TargetDir)." "$(SolutionDir)." "$(ProjectDir)..\External\slang\build\Release\bin"
+call "$(ProjectDir)..\Scripts\copy_to_shader.bat" "$(ProjectDir).."</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemGroup>
@@ -139,6 +141,7 @@ call "$(ProjectDir)..\Scripts\slang\copy_dlls_to_build_folder_release.bat" $(Tar
     <ClInclude Include="Include\Forr\Graphics\RenderGraph.hpp" />
     <ClInclude Include="Include\Forr\Graphics\RenderGraphTypes.hpp" />
     <ClInclude Include="Include\Forr\Graphics\ShaderReflection.hpp" />
+    <ClInclude Include="Include\Forr\Graphics\Shared.hpp" />
     <ClInclude Include="Include\Forr\Layer.hpp" />
     <ClInclude Include="Include\Forr\PCH\pch.hpp" />
     <ClInclude Include="Include\Forr\Input\InputSystem.hpp" />

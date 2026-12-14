@@ -13,6 +13,8 @@
 #include "Forr/PCH/pch.hpp"
 #include "RendererOpenGL.hpp"
 
+#include <numeric>
+
 fe::RendererOpenGL::RendererOpenGL(const RendererDesc& desc,
                                    IPlatformSystem&    platform_system,
                                    WindowHandle        primary_window_handle,
@@ -868,6 +870,7 @@ void fe::RendererOpenGL::handleCommand(const render_graph::BindPipeline& command
     this->BindPipeline(command.pipeline_id);
 }
 
+// TODO : remove
 void fe::RendererOpenGL::handleCommand(const render_graph::DrawModel& command) {
     const resource::Model& model = *m_ResourceManager.GetResource(command.model_ptr);
 
@@ -925,4 +928,41 @@ void fe::RendererOpenGL::handleCommand(const render_graph::EmptyDraw& command) {
     glBindVertexArray(blankVAO);
     glDrawArrays(GL_TRIANGLES, 0, 3);
     glBindVertexArray(0);
+}
+
+void fe::RendererOpenGL::handleCommand(const render_graph::DrawVerticesInstanced& command) {
+    GLenum render_mode{};
+
+    // clang-format off
+    switch (command.render_mode) {
+        case RenderMode::POINTS        : render_mode = GL_POINTS        ; break;
+        case RenderMode::LINES         : render_mode = GL_LINES         ; break;
+        case RenderMode::LINE_LOOP     : render_mode = GL_LINE_LOOP     ; break;
+        case RenderMode::LINE_STRIP    : render_mode = GL_LINE_STRIP    ; break;
+        case RenderMode::TRIANGLES     : render_mode = GL_TRIANGLES     ; break;
+        case RenderMode::TRIANGLE_STRIP: render_mode = GL_TRIANGLE_STRIP; break;
+        case RenderMode::TRIANGLE_FAN  : render_mode = GL_TRIANGLE_FAN  ; break;
+        default:
+            fe::logging::warning("Unified -> OpenGL. fe::RendererOpenGL::handleCommand(render_graph::DrawVerticesInstanced())"
+                "Unsupported render mode %i. Using GL_TRIANGLES as default",
+                command.render_mode);
+            render_mode = GL_TRIANGLES;
+    }
+    // clang-format on
+
+    glDrawElementsInstancedBaseVertexBaseInstance(render_mode,
+                                                  command.index_count,
+                                                  GL_UNSIGNED_INT,
+                                                  (void*) command.index_offset,
+                                                  command.instance_count,
+                                                  command.base_vertex,
+                                                  command.base_instance);
+}
+
+void fe::RendererOpenGL::handleCommand(const render_graph::BindMesh& command) {
+    auto* opengl_mesh = m_Meshes.get(command.mesh_handle);
+    if (!opengl_mesh) {
+        return;
+    }
+    glBindVertexArray(opengl_mesh->vao.get());
 }
