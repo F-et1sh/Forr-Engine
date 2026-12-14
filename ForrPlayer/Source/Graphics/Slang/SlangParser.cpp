@@ -676,9 +676,8 @@ fe::SlangParser::BuildSpecializedParameterDesc(const shader::ReflectedDescriptor
             }
 
             parameter_desc = graphics::ParameterDesc::from(descriptor_layout);
+            break;
         }
-
-        break;
     }
 
     return parameter_desc;
@@ -818,15 +817,15 @@ void fe::SlangParser::parseVariableRecursive(slang::VariableLayoutReflection*   
 
             auto& descriptor_layout = descriptor_layouts.emplace_back();
 
-            const char* name_raw = variable_layout->getName();
+            //const char* name_raw = variable_layout->getName();
 
-            descriptor_layout.data.name       = name_raw ? name_raw : S_UNKNOWN_VARIABLE_NAME;
-            descriptor_layout.descriptor_type = ShaderDescriptor::GENERIC;
+            //descriptor_layout.data.name       = name_raw ? name_raw : S_UNKNOWN_VARIABLE_NAME;
+            //descriptor_layout.descriptor_type = ShaderDescriptor::GENERIC;
 
-            descriptor_layout.stage_flags |= static_cast<uint32_t>(ShaderType::VERTEX);
-            descriptor_layout.stage_flags |= static_cast<uint32_t>(ShaderType::FRAGMENT);
-            descriptor_layout.stage_flags |= static_cast<uint32_t>(ShaderType::COMPUTE);
-            descriptor_layout.stage_flags |= static_cast<uint32_t>(ShaderType::GEOMETRY);
+            //descriptor_layout.stage_flags |= static_cast<uint32_t>(ShaderType::VERTEX);
+            //descriptor_layout.stage_flags |= static_cast<uint32_t>(ShaderType::FRAGMENT);
+            //descriptor_layout.stage_flags |= static_cast<uint32_t>(ShaderType::COMPUTE);
+            //descriptor_layout.stage_flags |= static_cast<uint32_t>(ShaderType::GEOMETRY);
 
             SlangParser::parseVariableRecursive(element_variable_layout, descriptor_layouts, push_constants_layouts);
         } break;
