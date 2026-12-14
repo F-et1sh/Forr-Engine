@@ -377,7 +377,7 @@ fe::SlangParser::BuildShaderSources(const graphics::PipelineDesc& pipeline_desc,
         source_code_dst.resize(byte_size, 0);
         std::memcpy(source_code_dst.data(), raw_data, byte_size);
 
-        std::ofstream file{ std::to_string(i) + "file.txt" };
+        std::ofstream file{ std::to_string(i) + "file.txt", std::ios::binary };
         file.write(reinterpret_cast<const char*>(raw_data), byte_size);
     }
 
