@@ -13,6 +13,8 @@
 #include "Forr/PCH/pch.hpp"
 #include "SlangParser.hpp"
 
+#include <fstream>
+
 #include "Forr/Core/path.hpp"
 
 namespace fe {
@@ -375,7 +377,8 @@ fe::SlangParser::BuildShaderSources(const graphics::PipelineDesc& pipeline_desc,
         source_code_dst.resize(byte_size, 0);
         std::memcpy(source_code_dst.data(), raw_data, byte_size);
 
-        fe::logging::debug("%s", raw_data);
+        std::ofstream file{ PATH.getAssetsPath() / "shader-debug-temp" / std::to_string(i) / "file.txt" };
+        file.write(reinterpret_cast<const char*>(raw_data), byte_size);
     }
 
     return source_codes;
