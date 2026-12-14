@@ -813,9 +813,6 @@ void fe::SlangParser::parseVariableRecursive(slang::VariableLayoutReflection*   
         case SlangCategory::SubElementRegisterSpace: {
             auto*                            type_layout             = variable_layout->getTypeLayout();
             slang::VariableLayoutReflection* element_variable_layout = type_layout->getElementVarLayout();
-            slang::TypeLayoutReflection*     element_type_layout     = type_layout->getElementTypeLayout();
-
-            auto& descriptor_layout = descriptor_layouts.emplace_back();
 
             //const char* name_raw = variable_layout->getName();
 
@@ -833,6 +830,14 @@ void fe::SlangParser::parseVariableRecursive(slang::VariableLayoutReflection*   
         default: {
             fe::logging::error("Slang -> Unified. Failed to reflect a variable\nUnknown slang::ParameterCategory : %i",
                                category);
+        }
+    }
+
+    // TODO : check how this works and maybe remove later
+    const char* name = variable_layout->getName();
+    if (name) {
+        if (!descriptor_layouts.empty()) {
+            descriptor_layouts.back().data.name = name;
         }
     }
 }
