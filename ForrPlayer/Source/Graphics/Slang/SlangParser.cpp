@@ -794,26 +794,24 @@ void fe::SlangParser::parseVariableRecursive(slang::VariableLayoutReflection*   
             SlangParser::parsePushConstants(variable_layout, push_constants);
         } break;
 
-            //case SlangCategory::GenericResource: {
-            //    auto& descriptor_layout = descriptor_layouts.emplace_back();
+        case SlangCategory::GenericResource: {
+            auto& descriptor_layout = descriptor_layouts.emplace_back();
 
-            //    slang::TypeLayoutReflection* type_layout = variable_layout->getTypeLayout();
+            slang::TypeLayoutReflection* type_layout = variable_layout->getTypeLayout();
 
-            //    const char* type_name_raw = type_layout->getName();
-            //    const char* name_raw      = variable_layout->getName();
+            const char* type_name_raw = type_layout->getName();
+            const char* name_raw      = variable_layout->getName();
 
-            //    descriptor_layout.name            = name_raw ? name_raw : (type_name_raw ? type_name_raw : S_UNKNOWN_VARIABLE_NAME);
-            //    descriptor_layout.descriptor_type = ShaderDescriptor::GENERIC;
+            descriptor_layout.data.name       = name_raw ? name_raw : (type_name_raw ? type_name_raw : S_UNKNOWN_VARIABLE_NAME);
+            descriptor_layout.descriptor_type = ShaderDescriptor::GENERIC;
 
-            //    descriptor_layout.stage_flags |= static_cast<uint32_t>(ShaderType::VERTEX);
-            //    descriptor_layout.stage_flags |= static_cast<uint32_t>(ShaderType::FRAGMENT);
-            //    descriptor_layout.stage_flags |= static_cast<uint32_t>(ShaderType::COMPUTE);
-            //    descriptor_layout.stage_flags |= static_cast<uint32_t>(ShaderType::GEOMETRY);
-            //} break;
+            descriptor_layout.stage_flags |= static_cast<uint32_t>(ShaderType::VERTEX);
+            descriptor_layout.stage_flags |= static_cast<uint32_t>(ShaderType::FRAGMENT);
+            descriptor_layout.stage_flags |= static_cast<uint32_t>(ShaderType::COMPUTE);
+            descriptor_layout.stage_flags |= static_cast<uint32_t>(ShaderType::GEOMETRY);
+        } break;
 
         case SlangCategory::SubElementRegisterSpace: {
-            // TODO : rewrite this if needed
-
             auto*                            type_layout             = variable_layout->getTypeLayout();
             slang::VariableLayoutReflection* element_variable_layout = type_layout->getElementVarLayout();
             slang::TypeLayoutReflection*     element_type_layout     = type_layout->getElementTypeLayout();
