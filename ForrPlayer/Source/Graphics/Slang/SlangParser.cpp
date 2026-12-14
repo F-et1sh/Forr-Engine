@@ -830,7 +830,7 @@ void fe::SlangParser::parseVariableRecursive(slang::VariableLayoutReflection*   
             descriptor_layout.stage_flags |= static_cast<uint32_t>(ShaderType::COMPUTE);
             descriptor_layout.stage_flags |= static_cast<uint32_t>(ShaderType::GEOMETRY);
 
-            //SlangParser::parseVariableRecursive(element_variable_layout, descriptor_layouts, push_constants_layouts);
+            SlangParser::parseVariableRecursive(element_variable_layout, descriptor_layouts, push_constants_layouts);
         } break;
 
         default: {
