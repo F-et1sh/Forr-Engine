@@ -54,6 +54,9 @@ namespace fe {
         void BeginFrame() override;
         void EndFrame(const render_graph::CommandList& render_command_list) override;
 
+        FORR_NODISCARD std::expected<graphics::TextureBindlessHandle, graphics::TextureBindlessHandleGettingErrors>
+                       GetTextureBindlessHandle(graphics::TextureHandle texture_handle) const override;
+
         void InitializeGPUResources() override;
 
         GraphicsBackend GetCurrentGraphicsBackend() override { return GraphicsBackend::OpenGL; }

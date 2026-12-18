@@ -277,6 +277,12 @@ namespace fe {
 
         using MeshHandle = fe::pointer<struct MeshTag>;
 
+        using TextureBindlessHandle = uint64_t;
+        enum class TextureBindlessHandleGettingErrors : uint8_t {
+            GRAPHICS_TEXTURE_HANDLE_WAS_INVALID,
+            GRAPHICS_TEXTURE_WAS_NULLPTR,
+            // TODO : thinking about adding 'bindless handle was null'
+        };
 
     } // namespace graphics
 } // namespace fe

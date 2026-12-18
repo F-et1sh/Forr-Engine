@@ -3,9 +3,11 @@
 ## 18.12.2026
 ### Goal
     create tools to make materials' creation easier ( moved to 'not-not-but.md' )
+    provide errors handling in OpenGL backend
 
 ### Done
     'fe::typed_pointer_storage<>' bug fixed
+    'fe::IRenderer::GetTextureBindlessHandle()' added
 
 ### Problem
     -

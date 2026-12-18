@@ -347,6 +347,19 @@ void fe::RendererOpenGL::EndFrame(const render_graph::CommandList& render_comman
     m_CurrentFrame = (m_CurrentFrame + 1) % MAX_CONCURRENT_FRAMES;
 }
 
+std::expected<fe::graphics::TextureBindlessHandle, fe::graphics::TextureBindlessHandleGettingErrors>
+fe::RendererOpenGL::GetTextureBindlessHandle(graphics::TextureHandle texture_handle) const {
+    if (!texture_handle.is_valid()) {
+        return std::unexpected{ graphics::TextureBindlessHandleGettingErrors::GRAPHICS_TEXTURE_HANDLE_WAS_INVALID };
+    }
+    const auto* opengl_texture = m_Textures.get(texture_handle);
+    if (!opengl_texture) {
+        return std::unexpected{ graphics::TextureBindlessHandleGettingErrors::GRAPHICS_TEXTURE_WAS_NULLPTR };
+    }
+
+    return opengl_texture->resident_id;
+}
+
 void fe::RendererOpenGL::InitializeGPUResources() {
     m_ResourceManager.RunForEach<resource::Texture>([&](resource::Texture& texture) {
         texture.gpu_handle = this->createTexture(texture);
@@ -646,7 +659,15 @@ fe::graphics::TextureHandle fe::RendererOpenGL::createTexture(const resource::Te
     OpenGLTexture opengl_texture{};
 
     opengl_texture.resident_id = glGetTextureHandleARB(texture_id_raw);
+    if (opengl_texture.resident_id == 0) { // TODO : provide errors handling
+        glDeleteTextures(1, &texture_id_raw);
+        return {};
+    }
     glMakeTextureHandleResidentARB(opengl_texture.resident_id); // make resident
+    if (glGetError() != GL_NO_ERROR) {                          // TODO : provide errors handling
+        glDeleteTextures(1, &texture_id_raw);
+        return {};
+    }
 
     fe::logging::debug(std::to_string(opengl_texture.resident_id).c_str()); // TODO : remove
 

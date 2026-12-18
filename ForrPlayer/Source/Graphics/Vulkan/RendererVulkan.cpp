@@ -75,6 +75,10 @@ void fe::RendererVulkan::BindPipeline(graphics::PipelineHandle pipeline_id) {
 void fe::RendererVulkan::DestroyPipeline(graphics::PipelineHandle pipeline_id) {
 }
 
+std::expected<fe::graphics::TextureBindlessHandle, fe::graphics::TextureBindlessHandleGettingErrors> fe::RendererVulkan::GetTextureBindlessHandle(graphics::TextureHandle texture_handle)const {
+    return {};
+}
+
 void fe::RendererVulkan::BeginFrame() {
     std::array<VkFence, 1> fences{ m_FrameData[m_CurrentFrame].wait_fence };
 

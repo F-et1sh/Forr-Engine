@@ -14,7 +14,7 @@
         Sometimes one file ( extension ) might need to create multiple resources. In this case, better create
             one resource and store its 'sub-resources' inside.
         Note that 'gpu_handle' is needed to access GPU analogue of the resource.
-            for example : 'fe::resource::Texture::gpu_handle' --> 'fe::OpenGLTexture'/'fe::VulkanTexture' ( but not its resident ID );
+            for example : 'fe::resource::Texture::gpu_handle' --> 'fe::OpenGLTexture'/'fe::VulkanTexture' ( but not its bindless handle );
             but never store 'gpu_handle' - only if it's a temporary object, because otherwise it may change,
             so store the original 'fe::pointer<fe::resource::[your-resource]>'
         TODO : think about renaming 'gpu_handle' to 'graphics_handle', because all gpu handles are accessed
