@@ -99,6 +99,8 @@ namespace fe {
         virtual void                                                                                     BindPipeline(graphics::PipelineHandle pipeline_id)          = 0;
         virtual void                                                                                     DestroyPipeline(graphics::PipelineHandle pipeline_id)       = 0;
 
+        //FORR_NODISCARD virtual std::expected<
+
         virtual void BeginFrame()                                                   = 0;
         virtual void EndFrame(const render_graph::CommandList& render_command_list) = 0;
 

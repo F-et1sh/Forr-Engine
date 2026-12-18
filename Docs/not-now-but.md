@@ -1,5 +1,8 @@
 # Forr-Engine Not now, but :
 
+# Added 18.12.2026
+- create tools to make materials' creation easier
+
 # Added 14.12.2026
 - provide parameter, material data and pipeline destroying via the 'fe::unique_handle'. it may crash the dll<->exe application in the future
 

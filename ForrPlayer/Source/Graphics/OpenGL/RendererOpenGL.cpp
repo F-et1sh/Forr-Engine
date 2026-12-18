@@ -300,6 +300,7 @@ void fe::RendererOpenGL::BeginFrame() {
                                      "Texture %llu ( as packed ) was nullptr",
                                      material_ptr.packed(),
                                      sampler.texture_ptr.packed());
+                material.is_dirty = false;
                 continue;
             }
 
@@ -310,6 +311,7 @@ void fe::RendererOpenGL::BeginFrame() {
                                      material_ptr.packed(),
                                      texture->gpu_handle.packed(),
                                      sampler.texture_ptr.packed());
+                material.is_dirty = false;
                 continue;
             }
 
@@ -324,8 +326,8 @@ void fe::RendererOpenGL::BeginFrame() {
             }
 
             std::memcpy(&material.buffer[sampler.offset],
-                        reinterpret_cast<const void*>(&opengl_texture->resident_id),
-                        sizeof(uint64_t));
+                        &opengl_texture->resident_id,
+                        sizeof(opengl_texture->resident_id));
         }
 
         material.is_dirty = false;

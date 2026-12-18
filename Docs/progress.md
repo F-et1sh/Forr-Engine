@@ -1,5 +1,15 @@
 ﻿# Forr-Engine Devlog
 
+## 18.12.2026
+### Goal
+    create tools to make materials' creation easier ( moved to 'not-not-but.md' )
+
+### Done
+    'fe::typed_pointer_storage<>' bug fixed
+
+### Problem
+    -
+
 ## 14.12.2026
 ### Goal
     create tools to make materials' creation easier

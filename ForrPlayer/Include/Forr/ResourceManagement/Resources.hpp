@@ -8,11 +8,17 @@
         namespace fe::resource:: means that the class is a DOD structure.
         Resource structure - means that the structure has its own extension, like .png or .gltf.
         If the resource has a metadata file near, a part of the structure will be filled from it.
-        For example, if .png ( example.png ) hasn't data about "min filter", so, the member
+            for example, if .png ( example.png ) hasn't data about "min filter", so, the member
             fe::resource::Texture::min_filter will be set to default, but if the resource manager finds
             a metadata file near ( example.png.fs ) it will fill the structure from it.
         Sometimes one file ( extension ) might need to create multiple resources. In this case, better create
             one resource and store its 'sub-resources' inside.
+        Note that 'gpu_handle' is needed to access GPU analogue of the resource.
+            for example : 'fe::resource::Texture::gpu_handle' --> 'fe::OpenGLTexture'/'fe::VulkanTexture' ( but not its resident ID );
+            but never store 'gpu_handle' - only if it's a temporary object, because otherwise it may change,
+            so store the original 'fe::pointer<fe::resource::[your-resource]>'
+        TODO : think about renaming 'gpu_handle' to 'graphics_handle', because all gpu handles are accessed
+            through 'fe::graphics::*' and 'fe::gpu::*' doesn't exist
 
     Copyright (C) 2026 Farrah
     SPDX-License-Identifier: MIT

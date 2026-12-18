@@ -707,14 +707,20 @@ namespace fe {
             if (!m_free_list.empty()) {
                 index = m_free_list.back();
 
-                // if you're getting an error here, then most likely you are :
-                // - passing wrong arguments to the constructor ( or wrong number of arguments; zero counts )
-                // - forgot 'std::move()' for movable-only objects
-                std::construct_at(get_ptr(index), std::forward<Args>(args)...);
+                try {
+                    // if you're getting an error here, then most likely you are :
+                    // - passing wrong arguments to the constructor ( Args&&... ) or wrong number of arguments; zero counts
+                    // - forgot 'std::move()' for movable-only objects
+                    std::construct_at(get_ptr(index), std::forward<Args>(args)...);
+                    m_slots_alive[index] = true;
+                }
+                catch (...) {
+                    m_slots_alive.pop_back();
+                    m_slots_generation.pop_back();
+                    m_slots_object.pop_back();
 
-                m_free_list.pop_back();
-                m_slots_alive[index] = true;
-                m_slots_generation[index]++;
+                    fe::logging::fatal("Failed to create an object in fe::typed_pointer_storage::emplace()");
+                }
             }
             else {
                 if (m_slots_generation.size() >= std::numeric_limits<typename PointerT::HandleType>::max()) {
