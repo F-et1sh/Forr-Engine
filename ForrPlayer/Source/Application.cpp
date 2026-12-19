@@ -19,44 +19,44 @@
 
 // TODO : remove this. This should be in 'main.cpp' of the user
 namespace fe {
-    static entt::registry                            m_Registry{};        // temp
-    static graphics::ParameterHandle                 m_ParameterHandle{}; // temp
-    static std::vector<fe::pointer<resource::Model>> m_Models{};          // temp
-    static std::vector<entt::entity>                 m_Entities{};        // temp
-    static float                                     m_Time{};            // temp
-    static entt::entity                              m_Camera{};
+    //static entt::registry                            m_Registry{};        // temp
+    //static graphics::ParameterHandle                 m_ParameterHandle{}; // temp
+    //static std::vector<fe::pointer<resource::Model>> m_Models{};          // temp
+    //static std::vector<entt::entity>                 m_Entities{};        // temp
+    //static float                                     m_Time{};            // temp
+    //static entt::entity                              m_Camera{};
 } // namespace fe
 
 fe::Application::Application(const ApplicationDesc& desc) {
-    if (!desc.args.empty())
-        PATH.init(std::string_view{ desc.args[0] }, true);
-    else
-        PATH.init("", true);
+    //if (!desc.args.empty())
+    //    PATH.init(std::string_view{ desc.args[0] }, true);
+    //else
+    //    PATH.init("", true);
 
-    m_MainEventBus = std::make_unique<EventBus>();
-    m_InputSystem  = std::make_unique<InputSystem>(*m_MainEventBus);
+    //m_MainEventBus = std::make_unique<EventBus>();
+    //m_InputSystem  = std::make_unique<InputSystem>(*m_MainEventBus);
 
-    m_InputSystem->AddAction("TurnAround+", KeyboardAction{ .mods = input::KeyMods::NONE, .code = input::KeyCode::R });
-    m_InputSystem->AddAction("TurnAround-", KeyboardAction{ .mods = input::KeyMods::SHIFT, .code = input::KeyCode::R });
-    m_InputSystem->AddAction("W", KeyboardAction{ .mods = input::KeyMods::NONE, .code = input::KeyCode::W });
-    m_InputSystem->AddAction("S", KeyboardAction{ .mods = input::KeyMods::NONE, .code = input::KeyCode::S });
-    m_InputSystem->AddAction("A", KeyboardAction{ .mods = input::KeyMods::NONE, .code = input::KeyCode::A });
-    m_InputSystem->AddAction("D", KeyboardAction{ .mods = input::KeyMods::NONE, .code = input::KeyCode::D });
-    m_InputSystem->AddAction("Z", KeyboardAction{ .mods = input::KeyMods::NONE, .code = input::KeyCode::Z });
-    m_InputSystem->AddAction("X", KeyboardAction{ .mods = input::KeyMods::NONE, .code = input::KeyCode::X });
-    m_InputSystem->AddAction("C", KeyboardAction{ .mods = input::KeyMods::NONE, .code = input::KeyCode::C });
+    //m_InputSystem->AddAction("TurnAround+", KeyboardAction{ .mods = input::KeyMods::NONE, .code = input::KeyCode::R });
+    //m_InputSystem->AddAction("TurnAround-", KeyboardAction{ .mods = input::KeyMods::SHIFT, .code = input::KeyCode::R });
+    //m_InputSystem->AddAction("W", KeyboardAction{ .mods = input::KeyMods::NONE, .code = input::KeyCode::W });
+    //m_InputSystem->AddAction("S", KeyboardAction{ .mods = input::KeyMods::NONE, .code = input::KeyCode::S });
+    //m_InputSystem->AddAction("A", KeyboardAction{ .mods = input::KeyMods::NONE, .code = input::KeyCode::A });
+    //m_InputSystem->AddAction("D", KeyboardAction{ .mods = input::KeyMods::NONE, .code = input::KeyCode::D });
+    //m_InputSystem->AddAction("Z", KeyboardAction{ .mods = input::KeyMods::NONE, .code = input::KeyCode::Z });
+    //m_InputSystem->AddAction("X", KeyboardAction{ .mods = input::KeyMods::NONE, .code = input::KeyCode::X });
+    //m_InputSystem->AddAction("C", KeyboardAction{ .mods = input::KeyMods::NONE, .code = input::KeyCode::C });
 
-    m_TransformSystem = std::make_unique<TransformSystem>(m_Registry);
-    m_CameraSystem    = std::make_unique<CameraSystem>(m_Registry);
+    //m_TransformSystem = std::make_unique<TransformSystem>(m_Registry);
+    //m_CameraSystem    = std::make_unique<CameraSystem>(m_Registry);
 
-    m_Registry.on_destroy<component::Transform>().connect<&entt::registry::remove<component::LocalToWorld>>();
+    //m_Registry.on_destroy<component::Transform>().connect<&entt::registry::remove<component::LocalToWorld>>();
 
-    this->InitializePlatformSystem(desc);
-    this->InitializeResourceManager(desc);
-    this->InitializePrimaryWindow(desc);
-    this->InitializeRenderer(desc);
+    //this->InitializePlatformSystem(desc);
+    //this->InitializeResourceManager(desc);
+    //this->InitializePrimaryWindow(desc);
+    //this->InitializeRenderer(desc);
 
-    m_Renderer->InitializeGPUResources();
+    //m_Renderer->InitializeGPUResources();
 }
 
 void fe::Application::Run() {
@@ -114,91 +114,91 @@ void fe::Application::Run() {
 }
 
 void fe::Application::InitializePlatformSystem(const ApplicationDesc& desc) {
-    PlatformSystemDesc platform_desc{};
-    platform_desc.platform_backend = desc.platform_backend;
-    platform_desc.graphics_backend = desc.graphics_backend;
+    //PlatformSystemDesc platform_desc{};
+    //platform_desc.platform_backend = desc.platform_backend;
+    //platform_desc.graphics_backend = desc.graphics_backend;
 
-    m_PlatformSystem = IPlatformSystem::Create(platform_desc, *m_MainEventBus);
+    //m_PlatformSystem = IPlatformSystem::Create(platform_desc, *m_MainEventBus);
 }
 
 void fe::Application::InitializeResourceManager(const ApplicationDesc& desc) {
-    std::vector<std::filesystem::path> paths{}; // temp
-    paths.emplace_back(PATH.getModelsPath() / "TatarSuzanne/TatarSuzanne.gltf");
-    paths.emplace_back(PATH.getModelsPath() / "PirateRoom/PirateRoom.gltf");
+    //std::vector<std::filesystem::path> paths{}; // temp
+    //paths.emplace_back(PATH.getModelsPath() / "TatarSuzanne/TatarSuzanne.gltf");
+    //paths.emplace_back(PATH.getModelsPath() / "PirateRoom/PirateRoom.gltf");
 
-    ResourceManagerDesc resource_manager_desc{};
-    resource_manager_desc.graphics_backend = desc.graphics_backend;
+    //ResourceManagerDesc resource_manager_desc{};
+    //resource_manager_desc.graphics_backend = desc.graphics_backend;
 
-    m_ResourceManager = std::make_unique<ResourceManager>(resource_manager_desc);
-    m_ResourceManager->CreateDefaultResources();
-    m_ResourceManager->SetupSceneResources(paths); // TODO : rewrite this
+    //m_ResourceManager = std::make_unique<ResourceManager>(resource_manager_desc);
+    //m_ResourceManager->CreateDefaultResources();
+    //m_ResourceManager->SetupSceneResources(paths); // TODO : rewrite this
 
-    m_Models.emplace_back() = m_ResourceManager->ImportResource<resource::Model>(PATH.getModelsPath() / "TatarSuzanne\\TatarSuzanne.gltf");
-    //m_Models.emplace_back() = m_ResourceManager->ImportResource<resource::Model>(PATH.getModelsPath() / "FlightHelmet\\FlightHelmet.gltf");
-    m_Models.emplace_back() = m_ResourceManager->ImportResource<resource::Model>(PATH.getModelsPath() / "Plane\\plane.glb");
+    //m_Models.emplace_back() = m_ResourceManager->ImportResource<resource::Model>(PATH.getModelsPath() / "TatarSuzanne\\TatarSuzanne.gltf");
+    ////m_Models.emplace_back() = m_ResourceManager->ImportResource<resource::Model>(PATH.getModelsPath() / "FlightHelmet\\FlightHelmet.gltf");
+    //m_Models.emplace_back() = m_ResourceManager->ImportResource<resource::Model>(PATH.getModelsPath() / "Plane\\plane.glb");
 
-    for (auto& model : m_Models) {
-        m_Entities.emplace_back() = m_Registry.create();
-        m_Registry.emplace<component::Model>(m_Entities.back(), model);
-        m_Registry.emplace<component::Transform>(m_Entities.back());
-    }
+    //for (auto& model : m_Models) {
+    //    m_Entities.emplace_back() = m_Registry.create();
+    //    m_Registry.emplace<component::Model>(m_Entities.back(), model);
+    //    m_Registry.emplace<component::Transform>(m_Entities.back());
+    //}
 
-    component::Light light_component{};
+    //component::Light light_component{};
 
-    //glm::mat4 proj = glm::perspective(glm::radians(45.0f),
-    //                                  1920.0f / 1080.0f,
-    //                                  0.1f,
-    //                                  1000.0f);
+    ////glm::mat4 proj = glm::perspective(glm::radians(45.0f),
+    ////                                  1920.0f / 1080.0f,
+    ////                                  0.1f,
+    ////                                  1000.0f);
 
-    //glm::mat4 view = glm::lookAt(glm::vec3(0.0f, 0.0f, 5.0f),
-    //                             glm::vec3(0.0f, 0.0f, 0.0f),
-    //                             glm::vec3(0.0f, 1.0f, 0.0f));
+    ////glm::mat4 view = glm::lookAt(glm::vec3(0.0f, 0.0f, 5.0f),
+    ////                             glm::vec3(0.0f, 0.0f, 0.0f),
+    ////                             glm::vec3(0.0f, 1.0f, 0.0f));
 
-    glm::mat4 proj = glm::ortho(-35.0f, 35.0f, -35.0f, 35.0f, 0.1f, 1000.0f);
-    glm::mat4 view = glm::lookAt(glm::vec3(0.0f, 35.0f, 0.0f), glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 0.0f, 1.0f));
+    //glm::mat4 proj = glm::ortho(-35.0f, 35.0f, -35.0f, 35.0f, 0.1f, 1000.0f);
+    //glm::mat4 view = glm::lookAt(glm::vec3(0.0f, 35.0f, 0.0f), glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 0.0f, 1.0f));
 
-    light_component.transform = proj * view;
+    //light_component.transform = proj * view;
 
-    m_Entities.emplace_back() = m_Registry.create();
-    m_Registry.emplace<component::Light>(m_Entities.back(), light_component);
+    //m_Entities.emplace_back() = m_Registry.create();
+    //m_Registry.emplace<component::Light>(m_Entities.back(), light_component);
 
-    m_Camera = m_Registry.create();
-    m_Registry.emplace<component::Camera>(m_Camera,
-                                          component::Camera{ .camera_settings = component::Camera::PerspectiveSettings{
-                                                                 .fov          = glm::radians(45.0f),
-                                                                 .aspect_ratio = 1920.0f / 1080.0f,
-                                                                 .near_plane   = 0.1f,
-                                                                 .far_plane    = 1000.0f },
-                                                             .is_primary = true });
-    m_Registry.emplace<component::Transform>(m_Camera, component::Transform{ .position = glm::vec3{ 8.0f, 3.0f, 5.0f } });
+    //m_Camera = m_Registry.create();
+    //m_Registry.emplace<component::Camera>(m_Camera,
+    //                                      component::Camera{ .camera_settings = component::Camera::PerspectiveSettings{
+    //                                                             .fov          = glm::radians(45.0f),
+    //                                                             .aspect_ratio = 1920.0f / 1080.0f,
+    //                                                             .near_plane   = 0.1f,
+    //                                                             .far_plane    = 1000.0f },
+    //                                                         .is_primary = true });
+    //m_Registry.emplace<component::Transform>(m_Camera, component::Transform{ .position = glm::vec3{ 8.0f, 3.0f, 5.0f } });
 }
 
 void fe::Application::InitializePrimaryWindow(const ApplicationDesc& desc) {
-    m_PrimaryWindowHandle = m_PlatformSystem->CreateWindow(desc.primary_window_desc);
-    auto window_result    = m_PlatformSystem->getWindow(m_PrimaryWindowHandle);
-    if (!window_result) {
-        fe::logging::error("Failed to get the primary window.\nWindow index was %llu", m_PrimaryWindowHandle);
-        return;
-    }
-    m_PrimaryWindow = window_result;
+    //m_PrimaryWindowHandle = m_PlatformSystem->CreateWindow(desc.primary_window_desc);
+    //auto window_result    = m_PlatformSystem->getWindow(m_PrimaryWindowHandle);
+    //if (!window_result) {
+    //    fe::logging::error("Failed to get the primary window.\nWindow index was %llu", m_PrimaryWindowHandle);
+    //    return;
+    //}
+    //m_PrimaryWindow = window_result;
 }
 
 void fe::Application::InitializeRenderer(const ApplicationDesc& desc) {
-    RendererDesc renderer_desc{};
-    renderer_desc.platform_backend    = desc.platform_backend;
-    renderer_desc.graphics_backend    = desc.graphics_backend;
-    renderer_desc.application_name    = desc.application_name;
-    renderer_desc.primary_window_desc = desc.primary_window_desc;
-    renderer_desc.validation_enabled  = desc.validation_enabled;
+    //RendererDesc renderer_desc{};
+    //renderer_desc.platform_backend    = desc.platform_backend;
+    //renderer_desc.graphics_backend    = desc.graphics_backend;
+    //renderer_desc.application_name    = desc.application_name;
+    //renderer_desc.primary_window_desc = desc.primary_window_desc;
+    //renderer_desc.validation_enabled  = desc.validation_enabled;
 
-    m_Renderer = IRenderer::Create(renderer_desc, *m_PlatformSystem, m_PrimaryWindowHandle, *m_ResourceManager);
+    //m_Renderer = IRenderer::Create(renderer_desc, *m_PlatformSystem, m_PrimaryWindowHandle, *m_ResourceManager);
 
-    m_RenderGraph                      = std::make_unique<RenderGraph>(*m_ResourceManager, *m_Renderer);
-    auto shadow_pass_data_mapped       = m_RenderGraph->AddPass<ShadowPass>("Shadow Pass");            // TODO : make a storage for this mapped data
-    auto forward_pass_data_mapped      = m_RenderGraph->AddPass<ForwardPass>("Forward Pass");          // TODO : make a storage for this mapped data
-    auto post_process_pass_data_mapped = m_RenderGraph->AddPass<PostProcessPass>("Post Process Pass"); // TODO : make a storage for this mapped data
+    //m_RenderGraph                      = std::make_unique<RenderGraph>(*m_ResourceManager, *m_Renderer);
+    //auto shadow_pass_data_mapped       = m_RenderGraph->AddPass<ShadowPass>("Shadow Pass");            // TODO : make a storage for this mapped data
+    //auto forward_pass_data_mapped      = m_RenderGraph->AddPass<ForwardPass>("Forward Pass");          // TODO : make a storage for this mapped data
+    //auto post_process_pass_data_mapped = m_RenderGraph->AddPass<PostProcessPass>("Post Process Pass"); // TODO : make a storage for this mapped data
 
-    auto create_command_list = m_RenderGraph->Compile();
-    auto mapping_result      = m_Renderer->CreateRenderGraphResources(create_command_list);
-    m_RenderGraph->SetupResourceBindings(mapping_result);
+    //auto create_command_list = m_RenderGraph->Compile();
+    //auto mapping_result      = m_Renderer->CreateRenderGraphResources(create_command_list);
+    //m_RenderGraph->SetupResourceBindings(mapping_result);
 }
