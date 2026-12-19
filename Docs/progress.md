@@ -1,5 +1,15 @@
 ﻿# Forr-Engine Devlog
 
+## 19.12.2026
+### Goal
+    provide errors handling in OpenGL backend
+
+### Done
+    dirty materials updating removed from OpenGL backend ( now it's in RenderSystem )
+
+### Problem
+    -
+
 ## 18.12.2026
 ### Goal
     create tools to make materials' creation easier ( moved to 'not-not-but.md' )

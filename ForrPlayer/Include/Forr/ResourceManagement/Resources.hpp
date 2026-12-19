@@ -153,8 +153,12 @@ namespace fe::resource {
         // basically, render pass sets pipeline flags, but if there is a material - it can override them
         PipelineFlags pipeline_flags_override{};
 
+        // TODO : remove
+        // 
+        // this is now in 'RenderSystem'
+        //
         // a flag do mark materials that needs to be updated ( update samplers )
-        bool is_dirty{ true };
+        //bool is_dirty{ true };
 
         Material()  = default;
         ~Material() = default;

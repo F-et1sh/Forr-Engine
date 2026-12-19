@@ -289,49 +289,6 @@ void fe::RendererOpenGL::BeginFrame() {
 
     m_FrameData[m_CurrentFrame].buffers_to_destroy.clear();
     m_FrameData[m_CurrentFrame].shader_programs_to_destory.clear();
-
-    m_ResourceManager.RunForEach<resource::Material>([&](resource::Material& material, fe::pointer<resource::Material> material_ptr) {
-        if (!material.is_dirty) return;
-
-        for (const auto& sampler : material.samplers) {
-            const auto* texture = m_ResourceManager.GetResource(sampler.texture_ptr);
-            if (!texture) {
-                fe::logging::warning("Failed to update material's sampler for material %llu ( as packed ). "
-                                     "Texture %llu ( as packed ) was nullptr",
-                                     material_ptr.packed(),
-                                     sampler.texture_ptr.packed());
-                material.is_dirty = false;
-                continue;
-            }
-
-            const auto* opengl_texture = m_Textures.get(texture->gpu_handle);
-            if (!opengl_texture) {
-                fe::logging::warning("Failed to update material's sampler for material %llu ( as packed ). "
-                                     "OpenGL texture %llu ( as packed ) from texture %llu ( as packed ) was nullptr",
-                                     material_ptr.packed(),
-                                     texture->gpu_handle.packed(),
-                                     sampler.texture_ptr.packed());
-                material.is_dirty = false;
-                continue;
-            }
-
-            if (material.buffer.size() < sampler.offset + sizeof(opengl_texture->resident_id)) {
-                fe::logging::error("Failed to update material's sampler for material %llu ( as packed ). "
-                                   "The material's buffer was too small - %llu bytes and sampler's offset was %llu",
-                                   material_ptr.packed(),
-                                   material.buffer.size(),
-                                   sampler.offset);
-                material.is_dirty = false;
-                return;
-            }
-
-            std::memcpy(&material.buffer[sampler.offset],
-                        &opengl_texture->resident_id,
-                        sizeof(opengl_texture->resident_id));
-        }
-
-        material.is_dirty = false;
-    });
 }
 
 void fe::RendererOpenGL::EndFrame(const render_graph::CommandList& render_command_list) {
