@@ -12,6 +12,7 @@
     'fe::ResourceManager::GetHashedPathToHandleMap()' added. double loading prevented
     Slang temporary fixed
     'fe::RenderGraphCollector' removed from 'fe::RenderGraph'
+    'fe::TransformSystem' reworked
 
 ### Problem
     -
