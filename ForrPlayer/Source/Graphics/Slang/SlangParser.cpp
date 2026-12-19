@@ -708,8 +708,8 @@ slang::IModule* fe::SlangParser::findLoadedModule(slang::ISession* session, std:
             continue;
         }
 
-        const char* name = slang_module->getName();
-        if (name && module_name == name) {
+        std::filesystem::path name = slang_module->getName();
+        if (!name.empty() && module_name == name.stem()) {
             return slang_module;
         }
 
