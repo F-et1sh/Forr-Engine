@@ -60,57 +60,57 @@ fe::Application::Application(const ApplicationDesc& desc) {
 }
 
 void fe::Application::Run() {
-    while (m_PrimaryWindow->IsOpen()) {
-        m_PrimaryWindow->PollEvents();
+    //while (m_PrimaryWindow->IsOpen()) {
+    //    m_PrimaryWindow->PollEvents();
 
-        m_InputSystem->Clear();
+    //    m_InputSystem->Clear();
 
-        m_MainEventBus->DispatchAll();
-        m_MainEventBus->Clear();
+    //    m_MainEventBus->DispatchAll();
+    //    m_MainEventBus->Clear();
 
-        m_Renderer->BeginFrame();
+    //    m_Renderer->BeginFrame();
 
-        m_Time += 0.5f;
+    //    m_Time += 0.5f;
 
-        //m_Registry.patch<TransformComponent>(m_Entities[0], [&](TransformComponent& transform_component) {
-        //    transform_component.position.x = (m_InputSystem->GetActionValue(fe::make_hash("W")) - m_InputSystem->GetActionValue(fe::make_hash("S"))) * 0.01f;
-        //    transform_component.position.y = (m_InputSystem->GetActionValue(fe::make_hash("A")) - m_InputSystem->GetActionValue(fe::make_hash("D"))) * 0.01f;
-        //
-        //    transform_component.rotation.z = m_Time;
-        //});
+    //    //m_Registry.patch<TransformComponent>(m_Entities[0], [&](TransformComponent& transform_component) {
+    //    //    transform_component.position.x = (m_InputSystem->GetActionValue(fe::make_hash("W")) - m_InputSystem->GetActionValue(fe::make_hash("S"))) * 0.01f;
+    //    //    transform_component.position.y = (m_InputSystem->GetActionValue(fe::make_hash("A")) - m_InputSystem->GetActionValue(fe::make_hash("D"))) * 0.01f;
+    //    //
+    //    //    transform_component.rotation.z = m_Time;
+    //    //});
 
-        //auto& transform_component = m_Registry.get<TransformComponent>(m_Entities[2]);
+    //    //auto& transform_component = m_Registry.get<TransformComponent>(m_Entities[2]);
 
-        m_Registry.patch<component::Transform>(m_Camera, [&](component::Transform& transform_component) {
-            //auto& camera_component = m_Registry.get<CameraComponent>(m_Camera);
+    //    m_Registry.patch<component::Transform>(m_Camera, [&](component::Transform& transform_component) {
+    //        //auto& camera_component = m_Registry.get<CameraComponent>(m_Camera);
 
-            transform_component.position.x += (m_InputSystem->GetActionValue(fe::make_hash("A")) - m_InputSystem->GetActionValue(fe::make_hash("D"))) * 0.01f;
-            transform_component.position.z += (m_InputSystem->GetActionValue(fe::make_hash("W")) - m_InputSystem->GetActionValue(fe::make_hash("S"))) * 0.01f;
+    //        transform_component.position.x += (m_InputSystem->GetActionValue(fe::make_hash("A")) - m_InputSystem->GetActionValue(fe::make_hash("D"))) * 0.01f;
+    //        transform_component.position.z += (m_InputSystem->GetActionValue(fe::make_hash("W")) - m_InputSystem->GetActionValue(fe::make_hash("S"))) * 0.01f;
 
-            float delta_x = m_InputSystem->GetActionValue(fe::make_hash("Z")) * 0.1f;
-            float delta_y = m_InputSystem->GetActionValue(fe::make_hash("X")) * 0.1f;
-            float delta_z = m_InputSystem->GetActionValue(fe::make_hash("C")) * 0.1f;
+    //        float delta_x = m_InputSystem->GetActionValue(fe::make_hash("Z")) * 0.1f;
+    //        float delta_y = m_InputSystem->GetActionValue(fe::make_hash("X")) * 0.1f;
+    //        float delta_z = m_InputSystem->GetActionValue(fe::make_hash("C")) * 0.1f;
 
-            glm::quat rotation_step = glm::quat(glm::vec3(delta_x, delta_y, delta_z));
+    //        glm::quat rotation_step = glm::quat(glm::vec3(delta_x, delta_y, delta_z));
 
-            transform_component.rotation = transform_component.rotation * rotation_step;
-        });
+    //        transform_component.rotation = transform_component.rotation * rotation_step;
+    //    });
 
-        m_TransformSystem->OnUpdate();
-        m_CameraSystem->OnUpdate();
+    //    m_TransformSystem->OnUpdate();
+    //    m_CameraSystem->OnUpdate();
 
-        RenderGraphCollector<component::Transform,
-                             component::Camera,
-                             component::ViewProjection,
-                             component::LocalToWorld,
-                             component::Model,
-                             component::Light>
-            collector{ m_Registry };
+    //    RenderGraphCollector<component::Transform,
+    //                         component::Camera,
+    //                         component::ViewProjection,
+    //                         component::LocalToWorld,
+    //                         component::Model,
+    //                         component::Light>
+    //        collector{ m_Registry };
 
-        auto render_command_list = m_RenderGraph->Execute(collector.getRegistry());
+    //    auto render_command_list = m_RenderGraph->Execute(collector.getRegistry());
 
-        m_Renderer->EndFrame(render_command_list);
-    }
+    //    m_Renderer->EndFrame(render_command_list);
+    //}
 }
 
 void fe::Application::InitializePlatformSystem(const ApplicationDesc& desc) {

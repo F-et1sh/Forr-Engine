@@ -2,6 +2,7 @@
 
 ## 19.12.2026
 ### Goal
+    remove 'fe::Application'
     provide smart 'fe::SlangParser::loadModule()', which will load all dependencies and check for double loading
     provide errors handling in OpenGL backend
     provide better logging

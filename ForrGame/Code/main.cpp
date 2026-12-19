@@ -286,45 +286,45 @@ struct ForwardPass {
     }
 
     static void Execute(fe::RenderGraphContext& context, ForwardPassData& pass_data) {
-        auto camera_view = context.render_registry.view<fe::component::ViewProjection>();
-        for (auto entity : camera_view) {
-            const auto& camera_component = context.render_registry.get<fe::component::ViewProjection>(entity);
+        //auto camera_view = context.render_registry.view<fe::component::ViewProjection>();
+        //for (auto entity : camera_view) {
+        //    const auto& camera_component = context.render_registry.get<fe::component::ViewProjection>(entity);
 
-            ForwardPassData::GlobalData global_data{};
-            global_data.view       = camera_component.view;
-            global_data.projection = camera_component.projection;
+        //    ForwardPassData::GlobalData global_data{};
+        //    global_data.view       = camera_component.view;
+        //    global_data.projection = camera_component.projection;
 
-            pass_data.global_data_as_bytes.resize(sizeof(ForwardPassData::GlobalData));
-            memcpy(&pass_data.global_data_as_bytes[0], &global_data, sizeof(ForwardPassData::GlobalData));
-        }
+        //    pass_data.global_data_as_bytes.resize(sizeof(ForwardPassData::GlobalData));
+        //    memcpy(&pass_data.global_data_as_bytes[0], &global_data, sizeof(ForwardPassData::GlobalData));
+        //}
 
-        auto transform_view = context.render_registry.view<fe::component::LocalToWorld>();
-        transform_view.each([&pass_data, i = 0](const fe::component::LocalToWorld& local_to_world_component) mutable {
-            pass_data.data[i] = local_to_world_component.matrix;
-            i                 = (i + 1) % 2;
-        });
+        //auto transform_view = context.render_registry.view<fe::component::LocalToWorld>();
+        //transform_view.each([&pass_data, i = 0](const fe::component::LocalToWorld& local_to_world_component) mutable {
+        //    pass_data.data[i] = local_to_world_component.matrix;
+        //    i                 = (i + 1) % 2;
+        //});
 
-        context.BindPipeline(pass_data.pipeline_id);
+        //context.BindPipeline(pass_data.pipeline_id);
 
-        context.BindBuffer(pass_data.model_matrices_parameter_id);
-        context.BindBuffer(pass_data.global_data_parameter_id);
-        context.BindBuffer(pass_data.materials_parameter_id);
-        context.BindBuffer(pass_data.light_projection_parameter);
+        //context.BindBuffer(pass_data.model_matrices_parameter_id);
+        //context.BindBuffer(pass_data.global_data_parameter_id);
+        //context.BindBuffer(pass_data.materials_parameter_id);
+        //context.BindBuffer(pass_data.light_projection_parameter);
 
-        context.WriteBuffer(pass_data.model_matrices_parameter_id, pass_data.data);
-        context.WriteBuffer(pass_data.materials_parameter_id, pass_data.materials_data);
-        context.WriteBuffer(pass_data.global_data_parameter_id, pass_data.global_data_as_bytes);
+        //context.WriteBuffer(pass_data.model_matrices_parameter_id, pass_data.data);
+        //context.WriteBuffer(pass_data.materials_parameter_id, pass_data.materials_data);
+        //context.WriteBuffer(pass_data.global_data_parameter_id, pass_data.global_data_as_bytes);
 
-        //auto        light_entity    = context.render_registry.view<fe::component::Light>().back();
-        //const auto& light_component = context.render_registry.get<fe::component::Light>(light_entity);
+        ////auto        light_entity    = context.render_registry.view<fe::component::Light>().back();
+        ////const auto& light_component = context.render_registry.get<fe::component::Light>(light_entity);
 
-        //context.WriteBuffer(pass_data.light_projection_parameter, std::as_bytes(std::span{ &light_component.transform, 1 }));
+        ////context.WriteBuffer(pass_data.light_projection_parameter, std::as_bytes(std::span{ &light_component.transform, 1 }));
 
-        auto models_view = context.render_registry.view<fe::component::Model>();
-        models_view.each([&context, i = 0](const fe::component::Model& model_component) mutable {
-            context.DrawModel(model_component.model_ptr, i);
-            i = (i + 1) % 2;
-        });
+        //auto models_view = context.render_registry.view<fe::component::Model>();
+        //models_view.each([&context, i = 0](const fe::component::Model& model_component) mutable {
+        //    context.DrawModel(model_component.model_ptr, i);
+        //    i = (i + 1) % 2;
+        //});
     }
 
     ForwardPass()  = default;
@@ -382,35 +382,35 @@ void on_initialize(fe::context& context, fe::dll_api::module_context& self) {
 static size_t working_time{};
 
 void on_update(fe::context& context, fe::dll_api::module_context& self) {
-    auto& platform_system       = context.get<fe::IPlatformSystem>();
-    auto& primary_window_handle = context.get<fe::WindowHandle>();
-    auto& main_event_bus        = context.get<fe::EventBus>();
-    auto& renderer              = context.get<fe::IRenderer>();
-    auto& render_graph          = context.get<fe::RenderGraph>();
-    auto& registry              = context.get<entt::registry>();
+    //auto& platform_system       = context.get<fe::IPlatformSystem>();
+    //auto& primary_window_handle = context.get<fe::WindowHandle>();
+    //auto& main_event_bus        = context.get<fe::EventBus>();
+    //auto& renderer              = context.get<fe::IRenderer>();
+    //auto& render_graph          = context.get<fe::RenderGraph>();
+    //auto& registry              = context.get<entt::registry>();
 
-    auto& primary_window = *platform_system.getWindow(primary_window_handle);
+    //auto& primary_window = *platform_system.getWindow(primary_window_handle);
 
-    primary_window.PollEvents();
+    //primary_window.PollEvents();
 
-    main_event_bus.DispatchAll();
-    main_event_bus.Clear();
+    //main_event_bus.DispatchAll();
+    //main_event_bus.Clear();
 
-    renderer.BeginFrame();
+    //renderer.BeginFrame();
 
-    fe::RenderGraphCollector<fe::component::Transform,
-                             fe::component::Camera,
-                             fe::component::ViewProjection,
-                             fe::component::LocalToWorld,
-                             fe::component::Model,
-                             fe::component::Light>
-        collector{ registry };
+    //fe::RenderGraphCollector<fe::component::Transform,
+    //                         fe::component::Camera,
+    //                         fe::component::ViewProjection,
+    //                         fe::component::LocalToWorld,
+    //                         fe::component::Model,
+    //                         fe::component::Light>
+    //    collector{ registry };
 
-    auto render_command_list = render_graph.Execute(collector.getRegistry());
+    //auto render_command_list = render_graph.Execute(collector.getRegistry());
 
-    renderer.EndFrame(render_command_list);
+    //renderer.EndFrame(render_command_list);
 
-    working_time++;
+    //working_time++;
 }
 
 void on_release(fe::context& context, fe::dll_api::module_context& self) {
