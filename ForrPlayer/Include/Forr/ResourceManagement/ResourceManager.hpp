@@ -38,6 +38,8 @@ namespace fe {
         template <resource::resource_t T>
         fe::pointer<T> ImportResource(const std::filesystem::path& resource_full_path);
 
+        // TODO : provide 'ReloadResource()'
+
         template <resource::resource_t T>
         fe::pointer<T> CreateResource(T&& value) {
             auto& storage = this->GetStorage<T>();
@@ -130,6 +132,26 @@ namespace fe {
             return const_cast<ResourceManager*>(this)->GetStorage<T>();
         }
 
+        template <resource::resource_t T>
+        FORR_NODISCARD std::unordered_map<fe::string_hash, fe::pointer<T>>& GetHashedPathToHandleMap() {
+            if constexpr (false) {
+            }
+#define GENERATE_STORAGES(RESOURCE_NAME)                                 \
+    else if constexpr (std::is_same_v<T, fe::resource::RESOURCE_NAME>) { \
+        return m_HashedPathToHandleMap##RESOURCE_NAME;                   \
+    }
+            FORR_RESOURCES_LIST(GENERATE_STORAGES)
+#undef GENERATE_STORAGES
+            else {
+                static_assert(false && "Forgot to add new resource to FORR_RESOURCES_LIST");
+            }
+        }
+
+        template <resource::resource_t T>
+        FORR_NODISCARD const std::unordered_map<fe::string_hash, fe::pointer<T>>& GetHashedPathToHandleMap() const {
+            return const_cast<ResourceManager*>(this)->GetHashedPathToHandleMap<T>();
+        }
+
         FORR_NODISCARD const ResourceManagementContext& GetContext() const noexcept {
             return m_Context;
         }
@@ -151,7 +173,10 @@ namespace fe {
     private:
         ResourceManagementContext m_Context{};
 
-#define GENERATE_STORAGES(RESOURCE_NAME) fe::typed_pointer_storage<fe::resource::RESOURCE_NAME> m_Storage##RESOURCE_NAME{};
+#define GENERATE_STORAGES(RESOURCE_NAME)                                                                      \
+    fe::typed_pointer_storage<fe::resource::RESOURCE_NAME>                        m_Storage##RESOURCE_NAME{}; \
+    std::unordered_map<fe::string_hash, fe::pointer<fe::resource::RESOURCE_NAME>> m_HashedPathToHandleMap##RESOURCE_NAME{};
+
         FORR_RESOURCES_LIST(GENERATE_STORAGES)
 #undef GENERATE_STORAGES
 

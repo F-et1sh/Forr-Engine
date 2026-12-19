@@ -3,9 +3,11 @@
 ## 19.12.2026
 ### Goal
     provide errors handling in OpenGL backend
+    provide better logging
 
 ### Done
     dirty materials updating removed from OpenGL backend ( now it's in RenderSystem )
+    'fe::ResourceManager::GetHashedPathToHandleMap()' added. double loading prevented
 
 ### Problem
     -

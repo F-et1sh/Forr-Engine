@@ -36,28 +36,16 @@ void fe::ResourceManager::SetupSceneResources(const std::vector<std::filesystem:
 #define IMPORTER_INSTANCE(T, T_IMPORTER)                                                                           \
     template <>                                                                                                    \
     FORR_API fe::pointer<T> fe::ResourceManager::ImportResource(const std::filesystem::path& resource_full_path) { \
-        return T_IMPORTER::Import(*this, resource_full_path);                                                      \
+        auto  hash  = fe::make_hash(resource_full_path.generic_u8string().c_str());                                \
+        auto& table = this->GetHashedPathToHandleMap<T>();                                                         \
+        auto  it    = table.find(hash);                                                                            \
+        if (it != table.end()) {                                                                                   \
+            return it->second;                                                                                     \
+        }                                                                                                          \
+        auto handle = T_IMPORTER::Import(*this, resource_full_path);                                               \
+        table.emplace(hash, handle);                                                                               \
     }                                                                                                              \
     template FORR_API fe::pointer<T> fe::ResourceManager::ImportResource(const std::filesystem::path& resource_full_path);
-
-void fe::ResourceManager::ImportResource(const std::filesystem::path& resource_full_path) {
-    std::filesystem::path extension = resource_full_path.extension();
-
-    // TODO : add metadata parsing ( .forr_meta )
-
-    if (extension == ".png") {
-        std::ignore = TextureImporter::Import(*this, resource_full_path);
-    }
-    else if (extension == ".gltf" || extension == ".glb") {
-        std::ignore = GLTFImporter::Import(*this, resource_full_path);
-    }
-    else if (extension.generic_u8string() == PATH.getMaterialExtension()) {
-        std::ignore = MaterialImporter::Import(*this, resource_full_path);
-    }
-    else if (extension.generic_u8string() == PATH.getShaderExtension()) {
-        std::ignore = ShaderImporter::Import(*this, resource_full_path);
-    }
-}
 
 IMPORTER_INSTANCE(fe::resource::Texture, fe::TextureImporter)
 IMPORTER_INSTANCE(fe::resource::Model, fe::GLTFImporter)
@@ -65,3 +53,22 @@ IMPORTER_INSTANCE(fe::resource::ShaderFileData, fe::ShaderImporter)
 IMPORTER_INSTANCE(fe::resource::Material, fe::MaterialImporter)
 
 #undef IMPORTER_INSTANCE
+
+void fe::ResourceManager::ImportResource(const std::filesystem::path& resource_full_path) {
+    std::filesystem::path extension = resource_full_path.extension();
+
+    // TODO : add metadata parsing ( .forr_meta )
+
+    if (extension == ".png") {
+        std::ignore = this->ImportResource<resource::Texture>(resource_full_path);
+    }
+    else if (extension == ".gltf" || extension == ".glb") {
+        std::ignore = this->ImportResource<resource::Model>(resource_full_path);
+    }
+    else if (extension.generic_u8string() == PATH.getMaterialExtension()) {
+        std::ignore = this->ImportResource<resource::Material>(resource_full_path);
+    }
+    else if (extension.generic_u8string() == PATH.getShaderExtension()) {
+        std::ignore = this->ImportResource<resource::ShaderFileData>(resource_full_path);
+    }
+}
