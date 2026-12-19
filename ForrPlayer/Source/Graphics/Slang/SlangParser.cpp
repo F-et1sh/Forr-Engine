@@ -86,7 +86,7 @@ fe::SlangParser::BuildShaderSources(const graphics::PipelineDesc& pipeline_desc,
 
     // find all modules
     for (auto shader_file_ptr : pipeline_desc.shader_file_data_ptrs) {
-        auto shader_file_data_raw_ptr = resource_manager.GetResource(shader_file_ptr);
+        auto* shader_file_data_raw_ptr = resource_manager.GetResource(shader_file_ptr);
         if (!shader_file_data_raw_ptr) {
             fe::logging::warning("Failed to get shader file data resource\nShader file data ptr :\nindex = %i\ngeneration = %i.\nContinuing building the shader codes",
                                  static_cast<uint32_t>(shader_file_ptr.index()),
@@ -107,13 +107,15 @@ fe::SlangParser::BuildShaderSources(const graphics::PipelineDesc& pipeline_desc,
                                                               shader_file_data.slang_serialized_data.size());
         blob.attach(blob_raw);
 
-        Slang::ComPtr<slang::IBlob> load_diagnostics{};
-        slang::IModule*             loaded_module_raw = getSession()->loadModuleFromIRBlob(reinterpret_cast<const char*>(shader_file_data.full_path.stem().generic_u8string().c_str()),
-                                                                                           reinterpret_cast<const char*>(shader_file_data.full_path.generic_u8string().c_str()),
-                                                                                           blob_raw,
-                                                                                           load_diagnostics.writeRef());
+        auto* loaded_module_raw = SlangParser::findLoadedModule(getSession(), shader_file_data.full_path.stem().generic_string(), shader_file_data.full_path);
 
         if (!loaded_module_raw) {
+            Slang::ComPtr<slang::IBlob> load_diagnostics{};
+            loaded_module_raw = getSession()->loadModuleFromIRBlob(reinterpret_cast<const char*>(shader_file_data.full_path.stem().generic_u8string().c_str()),
+                                                                   reinterpret_cast<const char*>(shader_file_data.full_path.generic_u8string().c_str()),
+                                                                   blob_raw,
+                                                                   load_diagnostics.writeRef());
+
             fe::logging::warning("Serialized Slang ( Unified ) -> Slang. Failed to deserialize shader file data's module. %s.\nContinuing building the shader codes",
                                  (const char*) load_diagnostics->getBufferPointer());
             continue;
@@ -592,17 +594,17 @@ fe::SlangParser::BuildSpecializedParameterDesc(const shader::ReflectedDescriptor
                                                               shader_file_data.slang_serialized_data.size());
         blob.attach(blob_raw);
 
-        Slang::ComPtr<slang::IBlob> load_diagnostics{};
-        slang::IModule*             loaded_module_raw = getSession()->loadModuleFromIRBlob(reinterpret_cast<const char*>(shader_file_data.full_path.stem().generic_u8string().c_str()),
-                                                                                           reinterpret_cast<const char*>(shader_file_data.full_path.generic_u8string().c_str()),
-                                                                                           blob_raw,
-                                                                                           load_diagnostics.writeRef());
+        auto* loaded_module_raw = SlangParser::findLoadedModule(getSession(), shader_file_data.full_path.stem().generic_string(), shader_file_data.full_path);
 
         if (!loaded_module_raw) {
-            fe::logging::warning("Serialized Slang ( Unified ) -> Slang. Failed to deserialize shader file data's module. %s.\nContinuing building the shader codes",
-            (const char*) load_diagnostics->getBufferPointer());
+            Slang::ComPtr<slang::IBlob> load_diagnostics{};
+            loaded_module_raw = getSession()->loadModuleFromIRBlob(reinterpret_cast<const char*>(shader_file_data.full_path.stem().generic_u8string().c_str()),
+                                                                   reinterpret_cast<const char*>(shader_file_data.full_path.generic_u8string().c_str()),
+                                                                   blob_raw,
+                                                                   load_diagnostics.writeRef());
 
-            fe::logging::fatal("parameter specialization problem 2");
+            fe::logging::error("Serialized Slang ( Unified ) -> Slang. Failed to deserialize shader file data's module. %s",
+                               (const char*) load_diagnostics->getBufferPointer());
             return std::unexpected{ SlangParser::ShaderSpecializationErrors::FAILED_TO_EXTRACT_SERIALIZED_DATA };
         }
 
@@ -696,6 +698,27 @@ fe::SlangParser::BuildSpecializedParameterDesc(const shader::ReflectedDescriptor
     }
 
     return parameter_desc;
+}
+
+slang::IModule* fe::SlangParser::findLoadedModule(slang::ISession* session, std::string_view module_name, const std::filesystem::path& full_path) {
+    const SlangInt count = session->getLoadedModuleCount();
+    for (SlangInt i = 0; i < count; i++) {
+        slang::IModule* slang_module = session->getLoadedModule(i);
+        if (!slang_module) {
+            continue;
+        }
+
+        const char* name = slang_module->getName();
+        if (name && module_name == name) {
+            return slang_module;
+        }
+
+        const char* file_path = slang_module->getFilePath();
+        if (file_path && std::filesystem::path(file_path) == full_path) {
+            return slang_module;
+        }
+    }
+    return nullptr;
 }
 
 std::expected<Slang::ComPtr<slang::IComponentType>, fe::SlangParser::ShaderSpecializationErrors>

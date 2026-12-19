@@ -41,6 +41,7 @@ namespace fe {
             FAILED_TO_SPECIALIZE,
             SERIALIZED_DATA_WAS_NULLPTR,
             FAILED_TO_EXTRACT_SERIALIZED_DATA,
+            FAILED_TO_EXTRACT_SERIALIZED_DEPENDENCY_DATA,
             FAILED_TO_LINK,
             NOTHING_TO_SPECIALIZE
         };
@@ -64,6 +65,16 @@ namespace fe {
                                                                                                                                const resource::ShaderFileData&                    shader_file_data);
 
     private:
+        FORR_NODISCARD static slang::IModule* findLoadedModule(slang::ISession*             session,
+                                                               std::string_view             module_name,
+                                                               const std::filesystem::path& full_path);
+
+        // TODO : provide this
+        //
+        //FORR_NODISCARD static std::expected<slang::IModule*, > getModule(slang::ISession*             session,
+        //                                                                 std::string_view             module_name,
+        //                                                                 const std::filesystem::path& full_path);
+
         FORR_NODISCARD static std::expected<Slang::ComPtr<slang::IComponentType>,
                                             ShaderSpecializationErrors>
         specialize(const std::vector<shader::SpecializationArgument>& specialization_arguments, slang::IComponentType* composed_program, std::vector<slang::IComponentType*>& component_types);
