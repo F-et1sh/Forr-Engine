@@ -44,6 +44,7 @@ void fe::ResourceManager::SetupSceneResources(const std::vector<std::filesystem:
         }                                                                                                          \
         auto handle = T_IMPORTER::Import(*this, resource_full_path);                                               \
         table.emplace(hash, handle);                                                                               \
+        return handle;                                                                                             \
     }                                                                                                              \
     template FORR_API fe::pointer<T> fe::ResourceManager::ImportResource(const std::filesystem::path& resource_full_path);
 
