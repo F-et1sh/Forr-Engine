@@ -17,6 +17,8 @@
 #include <entt/entt.hpp>
 
 void fe::TransformSystem::Initialize(fe::context& context, TransformSystemData& data) {
+    data.dirty_storage.bind(data.registry.registry_unsafe());
+    fe::bind_related_component<component::LocalToWorld, component::Transform>(data.dirty_storage);
 }
 
 void fe::TransformSystem::Update(fe::context& context, TransformSystemData& data) {
@@ -36,4 +38,5 @@ void fe::TransformSystem::Update(fe::context& context, TransformSystemData& data
 }
 
 void fe::TransformSystem::Release(fe::context& context, TransformSystemData& data) {
+    fe::unbind_related_component<component::LocalToWorld, component::Transform>(data.dirty_storage);
 }

@@ -21,13 +21,7 @@ namespace fe {
         ReactiveRegistry     registry;
         ReactiveDirtyStorage dirty_storage{};
 
-        TransformSystemData(entt::registry& registry) : registry(registry) {
-            dirty_storage.bind(registry);
-            fe::bind_related_component<component::LocalToWorld, component::Transform>(dirty_storage);
-        }
-        ~TransformSystemData() {
-            fe::unbind_related_component<component::LocalToWorld, component::Transform>(dirty_storage);
-        }
+        TransformSystemData(entt::registry& registry) : registry(registry) {}
     };
 
     struct FORR_API TransformSystem {

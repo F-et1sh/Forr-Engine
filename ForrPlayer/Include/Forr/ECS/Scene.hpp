@@ -230,7 +230,9 @@ namespace fe {
             system_handle.system_name = name;
 
             if constexpr (!std::is_same_v<SystemDataT, EmptySystemDataT>) {
-                std::byte*   mapped_data_raw = m_SystemsData.allocate(sizeof(std::decay_t<SystemDataT>), alignof(SystemDataT));
+                using CleanDataT = std::decay_t<SystemDataT>;
+
+                std::byte*   mapped_data_raw = m_SystemsData.allocate(sizeof(CleanDataT), alignof(CleanDataT));
                 SystemDataT* mapped_data     = std::construct_at(reinterpret_cast<SystemDataT*>(mapped_data_raw), std::forward<SystemDataArgs>(system_data_args)...);
 
                 system.mapped_data        = mapped_data;
