@@ -71,26 +71,26 @@ namespace fe {
             return *this;
         }
 
-        FORR_NODISCARD std::byte* allocate(size_t size, size_t alignment = alignof(std::max_align_t)) {
+        FORR_NODISCARD std::byte* allocate(size_t size_in_bytes, size_t alignment = alignof(std::max_align_t)) {
             assert(alignment > 0 && (alignment & (alignment - 1)) == 0); // check that it's a power of two
 
             size_t aligned_offset = fe::align_up(alignment, m_offset);
 
-            if (aligned_offset + size > m_capacity) {
+            if (aligned_offset > m_capacity || size_in_bytes > m_capacity - aligned_offset) {
                 return nullptr;
             }
 
             std::byte* ptr = m_buffer + aligned_offset;
-            m_offset       = aligned_offset + size;
+            m_offset       = aligned_offset + size_in_bytes;
             return ptr;
         }
 
         template <typename T = std::byte>
-        FORR_NODISCARD std::span<T> allocate_span(size_t size, size_t alignment = alignof(std::max_align_t)) {
-            std::byte* raw_ptr = allocate(size, alignment);
+        FORR_NODISCARD std::span<T> allocate_span(size_t size_in_bytes, size_t alignment = alignof(std::max_align_t)) {
+            std::byte* raw_ptr = allocate(size_in_bytes, alignment);
             if (!raw_ptr) return {};
 
-            return std::span<T>(reinterpret_cast<T*>(raw_ptr), size / sizeof(T));
+            return std::span<T>(reinterpret_cast<T*>(raw_ptr), size_in_bytes / sizeof(T));
         }
 
         void reset() { m_offset = 0; }
@@ -108,7 +108,7 @@ namespace fe {
             m_offset = marker.offset;
         }
 
-        void reinitialize(size_t capacity) noexcept {
+        void reinitialize(size_t capacity) {
             *this = Arena{ capacity };
         }
 
