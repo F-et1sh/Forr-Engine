@@ -285,4 +285,19 @@ namespace fe {
         };
 
     } // namespace graphics
+
+    struct RenderItem {
+        fe::RenderMode render_mode{};
+
+        uint32_t index_count{};
+        uint32_t index_offset{};
+        uint32_t instance_count{ 1 };
+        int32_t  base_vertex{};
+        uint32_t base_instance{};
+
+        uint64_t sort_key{};
+
+        fe::graphics::PipelineHandle pipeline_handle{};
+        fe::graphics::MeshHandle     mesh_handle{};
+    };
 } // namespace fe

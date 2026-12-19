@@ -25,131 +25,62 @@
 namespace fe {
     class IRenderer; // forward declaration
 
+    // TODO : remove. this logic is moved to RenderSystem
+    //
     // this structure is needed to collect only necessary components ( for example, MeshComponent ),
     //  ignoring others. And after collecting them, continue ECS calculation for frame N+1, while renderer
     //  is working on frame N
-    template <typename... Components>
-    struct RenderGraphCollector {
-    private:
-        entt::registry render_registry{};
-
-    public:
-        RenderGraphCollector(const entt::registry& source_registry) {
-            this->Update(source_registry);
-        }
-        RenderGraphCollector()  = default;
-        ~RenderGraphCollector() = default;
-
-        FORR_CLASS_MOVABLEONLY(RenderGraphCollector)
-
-        void Update(const entt::registry& source_registry) {
-            this->Clear();
-            (copyComponentPool<Components>(source_registry), ...);
-        }
-
-        void Clear() {
-            render_registry.clear();
-        }
-
-        const entt::registry& getRegistry() const { return render_registry; }
-        entt::registry&       getRegistry() { return render_registry; }
-
-    private:
-        template <typename T>
-        void copyComponentPool(const entt::registry& source_registry) {
-            auto source_storage = source_registry.storage<T>();
-            if (!source_storage || source_storage->empty()) {
-                return;
-            }
-
-            auto& dst_storage = render_registry.storage<T>();
-            dst_storage.reserve(source_storage->size());
-
-            for (const auto& [entity, component] : source_storage->each()) {
-                if (!render_registry.valid(entity)) {
-                    std::ignore = render_registry.create(entity);
-                }
-                dst_storage.emplace(entity, component);
-            }
-        }
-    };
-
-    // a proxy to gather render commands from render pass
-    struct RenderGraphContext {
-        render_graph::CommandList command_list{};
-        const entt::registry&     render_registry{}; // TODO : provide logic with this or remove
-
-        RenderGraphContext& BindBuffer(const render_graph::BindBuffer& command) {
-            command_list.enqueue(command);
-            return *this;
-        }
-
-        RenderGraphContext& BindBuffer(graphics::ParameterHandle parameter_id) {
-            return this->BindBuffer(render_graph::BindBuffer{ parameter_id });
-        }
-
-        RenderGraphContext& WriteBuffer(const render_graph::WriteBuffer& command) {
-            command_list.enqueue(command);
-            return *this;
-        }
-
-        RenderGraphContext& WriteBuffer(graphics::ParameterHandle parameter_id, std::span<const std::byte> data) {
-            return this->WriteBuffer(render_graph::WriteBuffer{ parameter_id, data });
-        }
-
-        template <typename T>
-        RenderGraphContext& WriteBuffer(graphics::ParameterHandle parameter_id, std::span<const T> data) {
-            return this->WriteBuffer(render_graph::WriteBuffer{ parameter_id, std::as_bytes(data) });
-        }
-
-        template <typename R>
-            requires std::ranges::contiguous_range<R>
-        RenderGraphContext& WriteBuffer(graphics::ParameterHandle parameter_id, const R& range) {
-            return this->WriteBuffer(parameter_id, std::span{ range });
-        }
-
-        RenderGraphContext& BindPipeline(const render_graph::BindPipeline& command) {
-            command_list.enqueue(command);
-            return *this;
-        }
-
-        RenderGraphContext& BindPipeline(const graphics::PipelineHandle& pipeline_handle) {
-            command_list.enqueue(render_graph::BindPipeline{ pipeline_handle });
-            return *this;
-        }
-
-        // temp
-        RenderGraphContext& DrawModel(fe::pointer<resource::Model> model_ptr, uint32_t first_instance) {
-            command_list.enqueue(render_graph::DrawModel{ model_ptr, first_instance });
-            return *this;
-        }
-
-        // temp
-        RenderGraphContext& DrawModel(const render_graph::DrawModel& command) {
-            command_list.enqueue(command);
-            return *this;
-        }
-
-        RenderGraphContext& DrawIndexed(const render_graph::DrawIndexed& command) {
-            command_list.enqueue(command);
-            return *this;
-        }
-
-        template <typename Command>
-        RenderGraphContext& AddCommand(const Command& command) {
-            command_list.enqueue(command);
-            return *this;
-        }
-
-        RenderGraphContext(const entt::registry& render_registry) : render_registry(render_registry) {}
-        ~RenderGraphContext() = default;
-
-        FORR_CLASS_MOVABLEONLY(RenderGraphContext)
-    };
+    //template <typename... Components>
+    //struct RenderGraphCollector {
+    //private:
+    //    entt::registry render_registry{};
+    //
+    //public:
+    //    RenderGraphCollector(const entt::registry& source_registry) {
+    //        this->Update(source_registry);
+    //    }
+    //    RenderGraphCollector()  = default;
+    //    ~RenderGraphCollector() = default;
+    //
+    //    FORR_CLASS_MOVABLEONLY(RenderGraphCollector)
+    //
+    //    void Update(const entt::registry& source_registry) {
+    //        this->Clear();
+    //        (copyComponentPool<Components>(source_registry), ...);
+    //    }
+    //
+    //    void Clear() {
+    //        render_registry.clear();
+    //    }
+    //
+    //    const entt::registry& getRegistry() const { return render_registry; }
+    //    entt::registry&       getRegistry() { return render_registry; }
+    //
+    //private:
+    //    template <typename T>
+    //    void copyComponentPool(const entt::registry& source_registry) {
+    //        auto source_storage = source_registry.storage<T>();
+    //        if (!source_storage || source_storage->empty()) {
+    //            return;
+    //        }
+    //
+    //        auto& dst_storage = render_registry.storage<T>();
+    //        dst_storage.reserve(source_storage->size());
+    //
+    //        for (const auto& [entity, component] : source_storage->each()) {
+    //            if (!render_registry.valid(entity)) {
+    //                std::ignore = render_registry.create(entity);
+    //            }
+    //            dst_storage.emplace(entity, component);
+    //        }
+    //    }
+    //};
 
     // a proxy to gather setup commands from render pass
     struct RenderGraphBuilder {
+        // TODO : remove
         ResourceManager& resource_manager;
+        // TODO : remove
         IRenderer&       renderer;
 
         std::vector<render_graph::ImageBarrier> image_reads{};
@@ -247,6 +178,78 @@ namespace fe {
         ~RenderGraphBuilder() = default;
 
         FORR_CLASS_MOVABLEONLY(RenderGraphBuilder)
+    };
+
+    // a proxy to gather render commands from render pass
+    struct RenderGraphContext {
+        render_graph::CommandList command_list{};
+
+        RenderGraphContext& BindBuffer(const render_graph::BindBuffer& command) {
+            command_list.enqueue(command);
+            return *this;
+        }
+
+        RenderGraphContext& BindBuffer(graphics::ParameterHandle parameter_id) {
+            return this->BindBuffer(render_graph::BindBuffer{ parameter_id });
+        }
+
+        RenderGraphContext& WriteBuffer(const render_graph::WriteBuffer& command) {
+            command_list.enqueue(command);
+            return *this;
+        }
+
+        RenderGraphContext& WriteBuffer(graphics::ParameterHandle parameter_id, std::span<const std::byte> data) {
+            return this->WriteBuffer(render_graph::WriteBuffer{ parameter_id, data });
+        }
+
+        template <typename T>
+        RenderGraphContext& WriteBuffer(graphics::ParameterHandle parameter_id, std::span<const T> data) {
+            return this->WriteBuffer(render_graph::WriteBuffer{ parameter_id, std::as_bytes(data) });
+        }
+
+        template <typename R>
+            requires std::ranges::contiguous_range<R>
+        RenderGraphContext& WriteBuffer(graphics::ParameterHandle parameter_id, const R& range) {
+            return this->WriteBuffer(parameter_id, std::span{ range });
+        }
+
+        RenderGraphContext& BindPipeline(const render_graph::BindPipeline& command) {
+            command_list.enqueue(command);
+            return *this;
+        }
+
+        RenderGraphContext& BindPipeline(const graphics::PipelineHandle& pipeline_handle) {
+            command_list.enqueue(render_graph::BindPipeline{ pipeline_handle });
+            return *this;
+        }
+
+        // temp
+        RenderGraphContext& DrawModel(fe::pointer<resource::Model> model_ptr, uint32_t first_instance) {
+            command_list.enqueue(render_graph::DrawModel{ model_ptr, first_instance });
+            return *this;
+        }
+
+        // temp
+        RenderGraphContext& DrawModel(const render_graph::DrawModel& command) {
+            command_list.enqueue(command);
+            return *this;
+        }
+
+        RenderGraphContext& DrawIndexed(const render_graph::DrawIndexed& command) {
+            command_list.enqueue(command);
+            return *this;
+        }
+
+        template <typename Command>
+        RenderGraphContext& AddCommand(const Command& command) {
+            command_list.enqueue(command);
+            return *this;
+        }
+
+        RenderGraphContext()  = default;
+        ~RenderGraphContext() = default;
+
+        FORR_CLASS_MOVABLEONLY(RenderGraphContext)
     };
 
     // this structure is needed for the 'fe::RenderGraph::Compile()'
@@ -572,7 +575,7 @@ namespace fe {
         //  and the same for 'fe::RenderPass::compiled_buffer_barriers'
         void SetupResourceBindings(const RenderGraphBindings& bindings);
 
-        FORR_NODISCARD render_graph::CommandList Execute(const entt::registry& render_data);
+        FORR_NODISCARD render_graph::CommandList Execute();
 
         void Clear();
 

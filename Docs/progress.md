@@ -2,12 +2,15 @@
 
 ## 19.12.2026
 ### Goal
+    provide smart 'fe::SlangParser::loadModule()', which will load all dependencies and check for double loading
     provide errors handling in OpenGL backend
     provide better logging
 
 ### Done
     dirty materials updating removed from OpenGL backend ( now it's in RenderSystem )
     'fe::ResourceManager::GetHashedPathToHandleMap()' added. double loading prevented
+    Slang temporary fixed
+    'fe::RenderGraphCollector' removed from 'fe::RenderGraph'
 
 ### Problem
     -

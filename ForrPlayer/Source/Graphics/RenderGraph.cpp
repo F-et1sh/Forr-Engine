@@ -243,14 +243,14 @@ void fe::RenderGraph::SetupResourceBindings(const RenderGraphBindings& bindings)
     }
 }
 
-fe::render_graph::CommandList fe::RenderGraph::Execute(const entt::registry& render_data) {
+fe::render_graph::CommandList fe::RenderGraph::Execute() {
     render_graph::CommandList render_command_list{};
     render_command_list.reserve(m_RenderPasses.size() * 1024); // size in bytes
 
     for (auto render_pass_ptr : m_HandleQueue) {
         const RenderPass& render_pass = *m_RenderPasses.get(render_pass_ptr);
 
-        RenderGraphContext context{ render_data };
+        RenderGraphContext context {};
         render_pass.execute_function(context, render_pass.mapped_data);
 
         render_command_list.enqueue(render_pass.compiled_begin_command);
