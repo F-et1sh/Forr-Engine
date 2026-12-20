@@ -32,10 +32,18 @@ void fe::CameraSystem::Update(fe::context& context, CameraSystemData& data) {
         std::visit([&view_projection_component](auto&& camera_settigs) {
             using T = std::decay_t<decltype(camera_settigs)>;
             if constexpr (std::is_same_v<T, component::Camera::PerspectiveSettings>) {
-                view_projection_component.projection = glm::perspective(camera_settigs.fov, camera_settigs.aspect_ratio, camera_settigs.near_plane, camera_settigs.far_plane);
+                view_projection_component.projection = glm::perspective(camera_settigs.fov,
+                                                                        camera_settigs.aspect_ratio,
+                                                                        camera_settigs.near_plane,
+                                                                        camera_settigs.far_plane);
             }
             else if constexpr (std::is_same_v<T, component::Camera::OrthographicSettings>) {
-                view_projection_component.projection = glm::ortho(camera_settigs.left, camera_settigs.right, camera_settigs.bottom, camera_settigs.top);
+                view_projection_component.projection = glm::ortho(camera_settigs.left,
+                                                                  camera_settigs.right,
+                                                                  camera_settigs.bottom,
+                                                                  camera_settigs.top,
+                                                                  camera_settigs.near_plane,
+                                                                  camera_settigs.far_plane);
             }
         },
                    camera_component.camera_settings);

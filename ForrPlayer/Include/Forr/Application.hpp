@@ -20,7 +20,6 @@
 #include "Forr/ResourceManagement/ResourceManager.hpp"
 #include "Forr/Graphics/DefaultRenderPasses.hpp"
 #include "Forr/ECS/Components.hpp"
-#include "Forr/ECS/Systems/RenderSystem.hpp"
 #include "Forr/ECS/Systems/TransformSystem.hpp"
 #include "Forr/ECS/Systems/CameraSystem.hpp"
 #include "Forr/Events/EventBus.hpp"

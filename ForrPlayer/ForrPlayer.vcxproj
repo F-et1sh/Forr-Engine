@@ -134,7 +134,6 @@ call "$(ProjectDir)..\Scripts\copy_to_shader.bat" "$(ProjectDir).."</Command>
     <ClInclude Include="Include\Forr\Core\pointer.hpp" />
     <ClInclude Include="Include\Forr\Core\string.hpp" />
     <ClInclude Include="Include\Forr\ECS\Components.hpp" />
-    <ClInclude Include="Include\Forr\ECS\Systems\RenderSystem.hpp" />
     <ClInclude Include="Include\Forr\Graphics\DefaultPipelineBuilders.hpp" />
     <ClInclude Include="Include\Forr\Graphics\DefaultRenderPasses.hpp" />
     <ClInclude Include="Include\Forr\Graphics\IRenderer.hpp" />
@@ -176,7 +175,6 @@ call "$(ProjectDir)..\Scripts\copy_to_shader.bat" "$(ProjectDir).."</Command>
     <ClCompile Include="Source\Core\dll_api.cpp" />
     <ClCompile Include="Source\Core\type_registry.cpp" />
     <ClCompile Include="Source\ECS\Systems\CameraSystem.cpp" />
-    <ClCompile Include="Source\ECS\Systems\RenderSystem.cpp" />
     <ClCompile Include="Source\ECS\Systems\TransformSystem.cpp" />
     <ClCompile Include="Source\Graphics\RenderGraph.cpp" />
     <ClCompile Include="Source\Graphics\Slang\SlangParser.cpp" />
