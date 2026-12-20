@@ -16,24 +16,17 @@
 #define ENTT_API_EXPORT
 #include <entt/entt.hpp>
 
-fe::CameraSystem::CameraSystem(entt::registry& registry) : m_Registry(registry) {
-    m_DirtyStorage.bind(registry);
+void fe::CameraSystem::Initialize(fe::context& context, CameraSystemData& data) {
+    data.dirty_storage.bind(data.registry.registry_unsafe());
 
     fe::bind_related_component<component::ViewProjection, // related component
                                component::Camera,         // main component
                                component::LocalToWorld>   // affected by component
-        (m_DirtyStorage);
+        (data.dirty_storage);
 }
 
-fe::CameraSystem::~CameraSystem() {
-    fe::unbind_related_component<component::ViewProjection, // related component
-                                 component::Camera,         // main component
-                                 component::LocalToWorld>   // affected by component
-        (m_DirtyStorage);
-}
-
-void fe::CameraSystem::OnUpdate() {
-    for (auto [entity, camera_component, local_to_world_component] : m_DirtyStorage.view<component::Camera, component::LocalToWorld>().each()) {
+void fe::CameraSystem::Update(fe::context& context, CameraSystemData& data) {
+    for (auto [entity, camera_component, local_to_world_component] : data.dirty_storage.view<component::Camera, component::LocalToWorld>().each()) {
         component::ViewProjection view_projection_component{};
 
         std::visit([&view_projection_component](auto&& camera_settigs) {
@@ -50,8 +43,15 @@ void fe::CameraSystem::OnUpdate() {
         view_projection_component.view            = glm::inverse(local_to_world_component.matrix);
         view_projection_component.view_projection = view_projection_component.projection * view_projection_component.view;
 
-        m_Registry.emplace_or_replace<component::ViewProjection>(entity, view_projection_component);
+        data.registry.emplace_or_replace<component::ViewProjection>(entity, view_projection_component);
     }
 
-    m_DirtyStorage.clear();
+    data.dirty_storage.clear();
+}
+
+void fe::CameraSystem::Release(fe::context& context, CameraSystemData& data) {
+    fe::unbind_related_component<component::ViewProjection, // related component
+                                 component::Camera,         // main component
+                                 component::LocalToWorld>   // affected by component
+        (data.dirty_storage);
 }

@@ -17,15 +17,17 @@
 #include "Forr/ECS/Scene.hpp"
 
 namespace fe {
-    class FORR_API CameraSystem {
+    struct CameraSystemData {
+        ReactiveRegistry     registry;
+        ReactiveDirtyStorage dirty_storage{};
+
+        CameraSystemData(entt::registry& registry) : registry(registry) {}
+    };
+
+    struct FORR_API CameraSystem {
     public:
-        CameraSystem(entt::registry& registry);
-        ~CameraSystem();
-
-        void OnUpdate();
-
-    private:
-        ReactiveRegistry     m_Registry;
-        ReactiveDirtyStorage m_DirtyStorage{};
+        static void Initialize(fe::context& context, CameraSystemData& data);
+        static void Update(fe::context& context, CameraSystemData& data);
+        static void Release(fe::context& context, CameraSystemData& data);
     };
 } // namespace fe
