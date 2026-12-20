@@ -78,7 +78,7 @@ fe::SlangParser::SlangParser(std::span<const char*> full_search_paths) {
     }
 }
 
-std::expected<fe::shader::ProgramSources, fe::SlangParser::ShaderBuildErrors>
+std::expected<fe::SlangParser::ShaderSourcesResult, fe::SlangParser::ShaderBuildErrors>
 fe::SlangParser::BuildShaderSources(const graphics::PipelineDesc& pipeline_desc, const ResourceManager& resource_manager) {
     std::vector<Slang::ComPtr<slang::IModule>> loaded_modules{};
 
@@ -86,7 +86,7 @@ fe::SlangParser::BuildShaderSources(const graphics::PipelineDesc& pipeline_desc,
 
     // find all modules
     for (auto shader_file_ptr : pipeline_desc.shader_file_data_ptrs) {
-        auto* shader_file_data_raw_ptr = resource_manager.GetResource(shader_file_ptr);
+        const auto* shader_file_data_raw_ptr = resource_manager.GetResource(shader_file_ptr);
         if (!shader_file_data_raw_ptr) {
             fe::logging::warning("Failed to get shader file data resource\nShader file data ptr :\nindex = %i\ngeneration = %i.\nContinuing building the shader codes",
                                  static_cast<uint32_t>(shader_file_ptr.index()),
@@ -378,12 +378,49 @@ fe::SlangParser::BuildShaderSources(const graphics::PipelineDesc& pipeline_desc,
 
         source_code_dst.resize(byte_size, 0);
         std::memcpy(source_code_dst.data(), raw_data, byte_size);
-
-        std::ofstream file{ std::to_string(i) + "file.txt", std::ios::binary };
-        file.write(reinterpret_cast<const char*>(raw_data), byte_size);
     }
 
-    return source_codes;
+    // TODO : rewrite this, don't parse whole 'shader_file_data'
+    resource::ShaderFileData shader_file_data{};
+
+    // reflect descriptors and push constants
+    slang::ProgramLayout* layout          = composed_program->getLayout();
+    unsigned int          parameter_count = layout->getParameterCount();
+
+    if (parameter_count != 0) {
+        shader_file_data.descriptor_layouts.reserve(parameter_count);
+        shader_file_data.push_constants_layouts.reserve(parameter_count / 4);
+
+        for (unsigned int i = 0; i < parameter_count; i++) {
+            slang::VariableLayoutReflection* variable_layout = layout->getParameterByIndex(i);
+            if (!variable_layout) {
+                fe::logging::error("Slang -> Unified. Failed to reflect a variable\nslang::VariableLayoutReflection* variable_layout = context.root_layout->getParameterByIndex(i) was nullptr. i = %i",
+                                   i);
+                continue;
+            }
+
+            // this reflects descriptors and push constants
+            SlangParser::parseVariableRecursive(variable_layout,
+                                                shader_file_data.descriptor_layouts,
+                                                shader_file_data.push_constants_layouts,
+                                                ParameterSpace{ .category     = variable_layout->getCategory(),
+                                                                .base_binding = variable_layout->getBindingIndex(),
+                                                                .base_set     = variable_layout->getBindingSpace() });
+        }
+    }
+
+    SlangParser::ShaderSourcesResult result{};
+    result.program_sources = std::move(source_codes);
+
+    result.descriptor_layouts.reserve(shader_file_data.descriptor_layouts.size());
+    for (const auto& descriptor_layout : shader_file_data.descriptor_layouts) {
+        result.descriptor_layouts.push_back(SlangParser::ShaderSourcesResult::DescriptorLayout{ .name            = descriptor_layout.data.name,
+                                                                                                .descriptor_type = descriptor_layout.descriptor_type,
+                                                                                                .binding         = descriptor_layout.binding,
+                                                                                                .set             = descriptor_layout.set });
+    }
+
+    return result;
 }
 
 std::expected<fe::resource::ShaderFileData, fe::SlangParser::ShaderFileDataErrors> fe::SlangParser::BuildShaderFileData(const std::filesystem::path& resource_full_path) {
@@ -878,8 +915,8 @@ void fe::SlangParser::parseVariableRecursive(slang::VariableLayoutReflection*   
                 ParameterSpace next_space = parameter_space;
                 next_space.base_set += static_cast<uint32_t>(variable_layout->getOffset(slang::ParameterCategory::SubElementRegisterSpace));
 
-                slang::VariableLayoutReflection* element_variable  = type_layout->getElementVarLayout();
-                slang::TypeLayoutReflection*     element_type = element_variable ? element_variable->getTypeLayout() : nullptr;
+                slang::VariableLayoutReflection* element_variable = type_layout->getElementVarLayout();
+                slang::TypeLayoutReflection*     element_type     = element_variable ? element_variable->getTypeLayout() : nullptr;
 
                 if (element_type && element_type->getKind() == slang::TypeReflection::Kind::Struct) {
                     next_space.base_binding += static_cast<uint32_t>(element_variable->getOffset(slang::ParameterCategory::DescriptorTableSlot));

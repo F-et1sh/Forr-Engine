@@ -176,10 +176,10 @@ void fe::RendererOpenGL::DestroyParameter(fe::graphics::ParameterHandle paramete
 
 std::expected<fe::graphics::PipelineHandle, fe::graphics::PipelineCreationErrors> fe::RendererOpenGL::CreatePipeline(const graphics::PipelineDesc& pipeline_desc) {
     SlangParser slang_parser{};
-    auto        source_codes = slang_parser.BuildShaderSources(pipeline_desc, m_ResourceManager);
+    auto        shader_sources_result = slang_parser.BuildShaderSources(pipeline_desc, m_ResourceManager);
 
-    if (!source_codes.has_value()) {
-        switch (source_codes.error()) {
+    if (!shader_sources_result.has_value()) {
+        switch (shader_sources_result.error()) {
             // TODO : provide correct errors here
             case fe::SlangParser::ShaderBuildErrors::COMPOSITION_FAILED:
                 return std::unexpected{ graphics::PipelineCreationErrors::ERROR };
@@ -189,37 +189,24 @@ std::expected<fe::graphics::PipelineHandle, fe::graphics::PipelineCreationErrors
         }
     }
 
+    const auto& shader_sources_result_value = shader_sources_result.value();
+
     OpenGLPipeline opengl_pipeline{};
 
-    GLuint shader_program_raw = this->createShaderProgramRaw(source_codes.value());
+    GLuint shader_program_raw = this->createShaderProgramRaw(shader_sources_result_value.program_sources);
     opengl_pipeline.shader_program.attach(shader_program_raw);
 
-    for (auto shader_file_data_handle : pipeline_desc.shader_file_data_ptrs) {
-        auto* shader_file_data_raw = m_ResourceManager.GetResource(shader_file_data_handle);
-        if (!shader_file_data_raw) {
-            continue;
+    for (const auto& descriptor_layout : shader_sources_result_value.descriptor_layouts) {
+        if (descriptor_layout.descriptor_type == shader::DescriptorType::UNIFORM_BUFFER) {
+            const GLuint block_index = glGetProgramResourceIndex(shader_program_raw, GL_UNIFORM_BLOCK, descriptor_layout.name.c_str());
+            if (block_index != GL_INVALID_INDEX) {
+                glUniformBlockBinding(shader_program_raw, block_index, descriptor_layout.binding);
+            }
         }
-
-        for (const auto& descriptor_set_name : pipeline_desc.descriptor_sets) {
-            auto it = std::ranges::find_if(shader_file_data_raw->descriptor_layouts, [descriptor_set_name](shader::ReflectedDescriptor& reflected_descriptor) -> bool {
-                return reflected_descriptor.data.name == descriptor_set_name;
-            });
-
-            if (it == shader_file_data_raw->descriptor_layouts.end()) {
-                continue;
-            }
-
-            if (it->descriptor_type == shader::DescriptorType::UNIFORM_BUFFER) {
-                const GLuint block_index = glGetProgramResourceIndex(shader_program_raw, GL_UNIFORM_BLOCK, it->data.name.c_str());
-                if (block_index != GL_INVALID_INDEX) {
-                    glUniformBlockBinding(shader_program_raw, block_index, it->binding);
-                }
-            }
-            else if (it->descriptor_type == shader::DescriptorType::STORAGE_BUFFER) {
-                const GLuint block_index = glGetProgramResourceIndex(shader_program_raw, GL_SHADER_STORAGE_BLOCK, it->data.name.c_str());
-                if (block_index != GL_INVALID_INDEX) {
-                    glShaderStorageBlockBinding(shader_program_raw, block_index, it->binding);
-                }
+        else if (descriptor_layout.descriptor_type == shader::DescriptorType::STORAGE_BUFFER) {
+            const GLuint block_index = glGetProgramResourceIndex(shader_program_raw, GL_SHADER_STORAGE_BLOCK, descriptor_layout.name.c_str());
+            if (block_index != GL_INVALID_INDEX) {
+                glShaderStorageBlockBinding(shader_program_raw, block_index, descriptor_layout.binding);
             }
         }
     }

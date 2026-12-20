@@ -11,6 +11,7 @@
     'fe::CameraSystem' reworked
     some OpenGL fixes
     trying to fix 'fe::SlangParser' sets and bindings
+    trying to fix OpenGL bindings
 
 ### Problem
     -
