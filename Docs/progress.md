@@ -13,6 +13,7 @@
     trying to fix 'fe::SlangParser' sets and bindings
     trying to fix OpenGL bindings
     trying to fix Slang bindings
+    'fe::RenderSystem' removed ( unused )
 
 ### Problem
     I hate Slang, its reflection API and whole Khronos Group
