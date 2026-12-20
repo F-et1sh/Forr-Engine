@@ -870,22 +870,28 @@ void fe::SlangParser::parseVariableRecursive(slang::VariableLayoutReflection*   
                     break;
                 }
 
-                ParameterSpace next_space = parameter_space;
-                next_space.base_set += static_cast<uint32_t>(variable_layout->getOffset(slang::ParameterCategory::SubElementRegisterSpace));
+                ParameterSpace next_space{
+                    .category     = slang::ParameterCategory::DescriptorTableSlot,
+                    .base_binding = 0,
+                    .base_set     = parameter_space.base_set + static_cast<uint32_t>(variable_layout->getOffset(slang::ParameterCategory::SubElementRegisterSpace)),
+                };
 
                 slang::VariableLayoutReflection* element_variable = type_layout->getElementVarLayout();
                 slang::TypeLayoutReflection*     element_type     = element_variable ? element_variable->getTypeLayout() : nullptr;
 
                 if (element_type && element_type->getKind() == slang::TypeReflection::Kind::Struct) {
-                    next_space.base_binding += static_cast<uint32_t>(element_variable->getOffset(slang::ParameterCategory::DescriptorTableSlot));
                     const uint32_t field_count = element_type->getFieldCount();
                     for (uint32_t field_i = 0; field_i < field_count; field_i++) {
-                        parseVariableRecursive(element_type->getFieldByIndex(field_i), descriptor_layouts, push_constants_layouts, next_space);
+                        parseVariableRecursive(element_type->getFieldByIndex(field_i),
+                                               descriptor_layouts,
+                                               push_constants_layouts,
+                                               next_space);
                     }
                 }
                 else if (element_variable) {
                     parseVariableRecursive(element_variable, descriptor_layouts, push_constants_layouts, next_space);
                 }
+                break; // out the for-loop
             } break;
 
             case slang::ParameterCategory::Uniform:
@@ -913,14 +919,17 @@ void fe::SlangParser::parseDescriptorTable(slang::VariableLayoutReflection* vari
         return;
     }
 
-    if (variable_layout->getCategory() != SlangCategory::DescriptorTableSlot) {
-        fe::logging::error("fe::SlangParser::parseDescriptorTable() : variable_layout->getCategory() wasn't SlangCategory::DescriptorTableSlot\nvariable_layout->getCategory() : %i",
-                           static_cast<uint32_t>(variable_layout->getCategory()));
+    if (parameter_space.category != slang::ParameterCategory::DescriptorTableSlot &&
+        parameter_space.category != slang::ParameterCategory::ConstantBuffer &&
+        parameter_space.category != slang::ParameterCategory::ShaderResource &&
+        parameter_space.category != slang::ParameterCategory::UnorderedAccess &&
+        parameter_space.category != slang::ParameterCategory::SamplerState) {
         return;
     }
 
-    dst_descriptor.binding = parameter_space.base_binding + variable_layout->getOffset(parameter_space.category);
-    dst_descriptor.set     = parameter_space.base_set + variable_layout->getBindingSpace(parameter_space.category);
+    const auto category    = parameter_space.category;
+    dst_descriptor.binding = parameter_space.base_binding + static_cast<uint32_t>(variable_layout->getOffset(category));
+    dst_descriptor.set     = parameter_space.base_set + static_cast<uint32_t>(variable_layout->getBindingSpace(category));
 
     dst_descriptor.data.array_size = 1;
     dst_descriptor.stage_flags     = static_cast<uint32_t>(ShaderType::NONE);
@@ -1080,7 +1089,7 @@ void fe::SlangParser::parsePushConstants(slang::VariableLayoutReflection* variab
         case SlangKind::Resource:
             dst_push_constants.data.array_size = type_layout->getElementCount();
             SlangParser::parseMemberRecursive(type_layout->getElementTypeLayout(), dst_push_constants.data);
-        break;
+            break;
 
         case SlangKind::SamplerState:
             SlangParser::parseMemberRecursive(type_layout->getElementVarLayout(), dst_push_constants.data);
@@ -1091,7 +1100,7 @@ void fe::SlangParser::parsePushConstants(slang::VariableLayoutReflection* variab
             break;
     }
 
-     // here we have to override the name, because 'fe::SlangParser::parseMemberRecursive()' setting 'dst_descriptor.name' as its
+    // here we have to override the name, because 'fe::SlangParser::parseMemberRecursive()' setting 'dst_descriptor.name' as its
     //  struct's name, but I want to see its actual name.
     // For example :
     // ```slang

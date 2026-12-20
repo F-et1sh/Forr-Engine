@@ -12,9 +12,10 @@
     some OpenGL fixes
     trying to fix 'fe::SlangParser' sets and bindings
     trying to fix OpenGL bindings
+    trying to fix Slang bindings
 
 ### Problem
-    -
+    I hate Slang, its reflection API and whole Khronos Group
 
 ## 19.12.2026
 ### Goal
