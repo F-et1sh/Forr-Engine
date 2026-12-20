@@ -28,11 +28,11 @@ fe::RendererOpenGL::RendererOpenGL(const RendererDesc& desc,
     glfwMakeContextCurrent(m_GLFWwindow);
 
     // TODO : move all of this chekings to other layer
-    int is_bindless_supported = glfwExtensionSupported("GL_ARB_bindless_texture");
-    if (!is_bindless_supported) {
-        fe::logging::fatal("Your version of OpenGL does not support bindless rendering. Please, use Vulkan as the graphics backend");
-        return;
-    }
+    //int is_bindless_supported = glfwExtensionSupported("GL_ARB_bindless_texture");
+    //if (!is_bindless_supported) {
+    //    fe::logging::fatal("Your version of OpenGL does not support bindless rendering. Please, use Vulkan as the graphics backend");
+    //    return;
+    //}
 
     glfwSwapInterval(desc.primary_window_desc.vsync); // set vsync ( only after calling glfwMakeContextCurrent )
 
@@ -506,7 +506,7 @@ fe::graphics::TextureHandle fe::RendererOpenGL::createRenderGraphImage(const ren
 
     OpenGLTexture opengl_texture{};
 
-    opengl_texture.resident_id = glGetTextureHandleARB(opengl_texture_raw);
+    //opengl_texture.resident_id = glGetTextureHandleARB(opengl_texture_raw);
     opengl_texture.texture.attach(opengl_texture_raw);
 
     fe::logging::debug("Render Graph Image : %s\nFormat : %i",
@@ -633,16 +633,16 @@ fe::graphics::TextureHandle fe::RendererOpenGL::createTexture(const resource::Te
 
     OpenGLTexture opengl_texture{};
 
-    opengl_texture.resident_id = glGetTextureHandleARB(texture_id_raw);
-    if (opengl_texture.resident_id == 0) { // TODO : provide errors handling
-        glDeleteTextures(1, &texture_id_raw);
-        return {};
-    }
-    glMakeTextureHandleResidentARB(opengl_texture.resident_id); // make resident
-    if (glGetError() != GL_NO_ERROR) {                          // TODO : provide errors handling
-        glDeleteTextures(1, &texture_id_raw);
-        return {};
-    }
+    //opengl_texture.resident_id = glGetTextureHandleARB(texture_id_raw);
+    //if (opengl_texture.resident_id == 0) { // TODO : provide errors handling
+    //    glDeleteTextures(1, &texture_id_raw);
+    //    return {};
+    //}
+    //glMakeTextureHandleResidentARB(opengl_texture.resident_id); // make resident
+    //if (glGetError() != GL_NO_ERROR) {                          // TODO : provide errors handling
+    //    glDeleteTextures(1, &texture_id_raw);
+    //    return {};
+    //}
 
     fe::logging::debug(std::to_string(opengl_texture.resident_id).c_str()); // TODO : remove
 
