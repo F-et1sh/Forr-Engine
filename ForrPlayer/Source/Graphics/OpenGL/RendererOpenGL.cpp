@@ -174,7 +174,7 @@ void fe::RendererOpenGL::DestroyParameter(fe::graphics::ParameterHandle paramete
     m_Parameters.destroy(parameter_id);
 }
 
-FORR_NODISCARD std::expected<fe::graphics::PipelineHandle, fe::graphics::PipelineCreationErrors> fe::RendererOpenGL::CreatePipeline(const graphics::PipelineDesc& pipeline_desc) {
+std::expected<fe::graphics::PipelineHandle, fe::graphics::PipelineCreationErrors> fe::RendererOpenGL::CreatePipeline(const graphics::PipelineDesc& pipeline_desc) {
     SlangParser slang_parser{};
     auto        source_codes = slang_parser.BuildShaderSources(pipeline_desc, m_ResourceManager);
 
@@ -193,6 +193,36 @@ FORR_NODISCARD std::expected<fe::graphics::PipelineHandle, fe::graphics::Pipelin
 
     GLuint shader_program_raw = this->createShaderProgramRaw(source_codes.value());
     opengl_pipeline.shader_program.attach(shader_program_raw);
+
+    for (auto shader_file_data_handle : pipeline_desc.shader_file_data_ptrs) {
+        auto* shader_file_data_raw = m_ResourceManager.GetResource(shader_file_data_handle);
+        if (!shader_file_data_raw) {
+            continue;
+        }
+
+        for (const auto& descriptor_set_name : pipeline_desc.descriptor_sets) {
+            auto it = std::ranges::find_if(shader_file_data_raw->descriptor_layouts, [descriptor_set_name](shader::ReflectedDescriptor& reflected_descriptor) -> bool {
+                return reflected_descriptor.data.name == descriptor_set_name;
+            });
+
+            if (it == shader_file_data_raw->descriptor_layouts.end()) {
+                continue;
+            }
+
+            if (it->descriptor_type == shader::DescriptorType::UNIFORM_BUFFER) {
+                const GLuint block_index = glGetProgramResourceIndex(shader_program_raw, GL_UNIFORM_BLOCK, it->data.name.c_str());
+                if (block_index != GL_INVALID_INDEX) {
+                    glUniformBlockBinding(shader_program_raw, block_index, it->binding);
+                }
+            }
+            else if (it->descriptor_type == shader::DescriptorType::STORAGE_BUFFER) {
+                const GLuint block_index = glGetProgramResourceIndex(shader_program_raw, GL_SHADER_STORAGE_BLOCK, it->data.name.c_str());
+                if (block_index != GL_INVALID_INDEX) {
+                    glShaderStorageBlockBinding(shader_program_raw, block_index, it->binding);
+                }
+            }
+        }
+    }
 
     // clang-format off
     switch (pipeline_desc.pipeline_flags.render_mode) {
@@ -425,18 +455,6 @@ GLuint fe::RendererOpenGL::createShaderProgramRaw(const shader::ProgramSources& 
 
     glLinkProgram(opengl_shader_program_raw);
     glValidateProgram(opengl_shader_program_raw);
-
-    GLint count = 0;
-    glGetProgramInterfaceiv(opengl_shader_program_raw, GL_SHADER_STORAGE_BLOCK, GL_ACTIVE_RESOURCES, &count);
-    for (GLint i = 0; i < count; i++) {
-        char name[128]{};
-        glGetProgramResourceName(opengl_shader_program_raw, GL_SHADER_STORAGE_BLOCK, i, sizeof(name), nullptr, name);
-        GLenum prop    = GL_BUFFER_BINDING;
-        GLint  binding = -1;
-        glGetProgramResourceiv(opengl_shader_program_raw, GL_SHADER_STORAGE_BLOCK, i, 1, &prop, 1, nullptr, &binding);
-        fe::logging::info("SSBO '%s' -> GL binding = %d", name, binding);
-    }
-    fe::logging::info("SSBO count was %i", count);
 
     return opengl_shader_program_raw;
 }
