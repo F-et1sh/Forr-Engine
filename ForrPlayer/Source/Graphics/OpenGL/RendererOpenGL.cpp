@@ -426,6 +426,18 @@ GLuint fe::RendererOpenGL::createShaderProgramRaw(const shader::ProgramSources& 
     glLinkProgram(opengl_shader_program_raw);
     glValidateProgram(opengl_shader_program_raw);
 
+    GLint count = 0;
+    glGetProgramInterfaceiv(opengl_shader_program_raw, GL_SHADER_STORAGE_BLOCK, GL_ACTIVE_RESOURCES, &count);
+    for (GLint i = 0; i < count; i++) {
+        char name[128]{};
+        glGetProgramResourceName(opengl_shader_program_raw, GL_SHADER_STORAGE_BLOCK, i, sizeof(name), nullptr, name);
+        GLenum prop    = GL_BUFFER_BINDING;
+        GLint  binding = -1;
+        glGetProgramResourceiv(opengl_shader_program_raw, GL_SHADER_STORAGE_BLOCK, i, 1, &prop, 1, nullptr, &binding);
+        fe::logging::info("SSBO '%s' -> GL binding = %d", name, binding);
+    }
+    fe::logging::info("SSBO count was %i", count);
+
     return opengl_shader_program_raw;
 }
 
