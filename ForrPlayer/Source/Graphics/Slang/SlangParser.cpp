@@ -715,16 +715,7 @@ fe::SlangParser::BuildSpecializedParameterDesc(const shader::ReflectedDescriptor
     for (unsigned int i = 0; i < parameter_count; i++) {
 
         slang::VariableLayoutReflection* variable_layout = layout->getParameterByIndex(i);
-        fe::logging::info("variable %s", variable_layout->getName());
-        fe::logging::info("type layout %s", variable_layout->getTypeLayout()->getName());
-        fe::logging::info("type %s", variable_layout->getType()->getName());
-
-        Slang::ComPtr<slang::IBlob> name{};
-        variable_layout->getType()->getFullName(name.writeRef());
-
-        fe::logging::info("full name %s", (const char*)name->getBufferPointer());
-
-        if (variable_layout->getName() != reflected_descriptor.data.name) {
+        if (std::string{ variable_layout->getTypeLayout()->getName() } + std::string{ variable_layout->getName() } != reflected_descriptor.data.name) {
             continue;
         }
 
@@ -900,11 +891,9 @@ void fe::SlangParser::parseVariableRecursive(slang::VariableLayoutReflection*   
             case slang::ParameterCategory::GenericResource: {
                 auto& descriptor_layout = descriptor_layouts.emplace_back();
 
-                slang::TypeLayoutReflection* type_layout   = variable_layout->getTypeLayout();
-                const char*                  type_name_raw = type_layout ? type_layout->getName() : nullptr;
-                const char*                  name_raw      = variable_layout->getName();
+                slang::TypeLayoutReflection* type_layout = variable_layout->getTypeLayout();
 
-                descriptor_layout.data.name       = name_raw ? name_raw : (type_name_raw ? type_name_raw : S_UNKNOWN_VARIABLE_NAME);
+                descriptor_layout.data.name       = std::string(type_layout->getName()) + std::string(variable_layout->getName());
                 descriptor_layout.descriptor_type = ShaderDescriptor::GENERIC;
 
                 descriptor_layout.stage_flags |= static_cast<uint32_t>(ShaderType::VERTEX);
@@ -950,9 +939,7 @@ void fe::SlangParser::parseVariableRecursive(slang::VariableLayoutReflection*   
 
     // TODO : check how this works and maybe remove later
     if (descriptor_layouts.size() == before_count + 1) {
-        if (const char* name = variable_layout->getName()) {
-            descriptor_layouts.back().data.name = name;
-        }
+        descriptor_layouts.back().data.name = std::string(variable_layout->getTypeLayout()->getName()) + std::string(variable_layout->getName());
     }
 }
 
@@ -1082,17 +1069,7 @@ void fe::SlangParser::parseDescriptorTable(slang::VariableLayoutReflection* vari
             break;
     }
 
-    // here we have to override the name, because 'fe::SlangParser::parseMemberRecursive()' setting 'dst_descriptor.name' as its
-    //  struct's name, but I want to see its actual name.
-    // For example :
-    // ```slang
-    // [[vk::binding(0, 0)]] ConstantBuffer<SceneData> global_data;
-    // ```
-    // 'fe::SlangParser::parseMemberRecursive()' will give us "SceneData", but I want to see name "global_data",
-    //  that's why we set the name here
-    const char* name = variable_layout->getName();
-    if (name)
-        dst_descriptor.data.name = name;
+    dst_descriptor.data.name = std::string(variable_layout->getTypeLayout()->getName()) + std::string(variable_layout->getName());
 }
 
 void fe::SlangParser::parsePushConstants(slang::VariableLayoutReflection* variable_layout, shader::ReflectedPushConstants& dst_push_constants) {
@@ -1147,17 +1124,7 @@ void fe::SlangParser::parsePushConstants(slang::VariableLayoutReflection* variab
             break;
     }
 
-    // here we have to override the name, because 'fe::SlangParser::parseMemberRecursive()' setting 'dst_descriptor.name' as its
-    //  struct's name, but I want to see its actual name.
-    // For example :
-    // ```slang
-    // [[vk::binding(0, 0)]] ConstantBuffer<SceneData> global_data;
-    // ```
-    // 'fe::SlangParser::parseMemberRecursive()' will give us "SceneData", but I want to see name "global_data",
-    //  that's why we set the name here
-    const char* name = variable_layout->getName();
-    if (name)
-        dst_push_constants.data.name = name;
+    dst_push_constants.data.name = std::string(variable_layout->getTypeLayout()->getName()) + std::string(variable_layout->getName());
 }
 
 void fe::SlangParser::parseMemberRecursive(slang::VariableLayoutReflection* variable_layout, shader::ReflectedDataNode& dst_reflected_data_node, shader::ReflectedMember* reflected_member) {
