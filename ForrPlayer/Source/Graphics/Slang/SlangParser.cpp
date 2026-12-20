@@ -17,9 +17,6 @@
 
 #include "Forr/Core/path.hpp"
 
-// TODO : remove
-#define TO_STRING(C_STR) std::string((C_STR) ? (C_STR) : "")
-
 namespace fe {
     using ShaderDescriptor = shader::DescriptorType;
     using ShaderValue      = shader::ValueType;
@@ -678,7 +675,7 @@ fe::SlangParser::BuildSpecializedParameterDesc(const shader::ReflectedDescriptor
     for (unsigned int i = 0; i < parameter_count; i++) {
 
         slang::VariableLayoutReflection* variable_layout = layout->getParameterByIndex(i);
-        if (std::string{ variable_layout->getTypeLayout()->getName() } + std::string{ variable_layout->getName() } != reflected_descriptor.data.name) {
+        if (variable_layout->getName() != reflected_descriptor.data.name) {
             continue;
         }
 
