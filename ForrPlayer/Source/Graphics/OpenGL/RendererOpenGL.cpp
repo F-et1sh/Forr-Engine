@@ -194,6 +194,17 @@ std::expected<fe::graphics::PipelineHandle, fe::graphics::PipelineCreationErrors
     GLuint shader_program_raw = this->createShaderProgramRaw(shader_sources_result.value());
     opengl_pipeline.shader_program.attach(shader_program_raw);
 
+    GLint count = 0;
+    glGetProgramInterfaceiv(shader_program_raw, GL_SHADER_STORAGE_BLOCK, GL_ACTIVE_RESOURCES, &count);
+    for (GLint i = 0; i < count; i++) {
+        char name[128]{};
+        glGetProgramResourceName(shader_program_raw, GL_SHADER_STORAGE_BLOCK, i, sizeof(name), nullptr, name);
+        GLenum prop    = GL_BUFFER_BINDING;
+        GLint  binding = -1;
+        glGetProgramResourceiv(shader_program_raw, GL_SHADER_STORAGE_BLOCK, i, 1, &prop, 1, nullptr, &binding);
+        fe::logging::info("SSBO '%s' -> OpenGL binding = %d", name, binding);
+    }
+
     // clang-format off
     switch (pipeline_desc.pipeline_flags.render_mode) {
         case RenderMode::POINTS        : opengl_pipeline.render_mode = GL_POINTS        ; break;
