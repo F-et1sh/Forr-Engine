@@ -9,6 +9,8 @@
 
 ### Done
     'fe::CameraSystem' reworked
+    some OpenGL fixes
+    trying to fix 'fe::SlangParser' sets and bindings
 
 ### Problem
     -

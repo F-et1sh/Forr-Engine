@@ -46,6 +46,12 @@ namespace fe {
             NOTHING_TO_SPECIALIZE
         };
 
+        struct ParameterSpace {
+            slang::ParameterCategory category{ slang::ParameterCategory::DescriptorTableSlot };
+            uint32_t                 base_binding{ 0 };
+            uint32_t                 base_set{ 0 };
+        };
+
     public:
         // this will use 'PATH.getShadersPath().generic_string().c_str()' if you leave the argument 'search_paths' as default
         SlangParser(std::span<const char*> full_search_paths = {});
@@ -82,9 +88,10 @@ namespace fe {
         // this reflects descriptors and push constants
         static void parseVariableRecursive(slang::VariableLayoutReflection*             variable_layout,
                                            std::vector<shader::ReflectedDescriptor>&    descriptor_layouts,
-                                           std::vector<shader::ReflectedPushConstants>& push_constants_layouts);
+                                           std::vector<shader::ReflectedPushConstants>& push_constants_layouts,
+                                           ParameterSpace                               parameter_space);
 
-        static void parseDescriptorTable(slang::VariableLayoutReflection* variable_layout, shader::ReflectedDescriptor& dst_descriptor);
+        static void parseDescriptorTable(slang::VariableLayoutReflection* variable_layout, shader::ReflectedDescriptor& dst_descriptor, ParameterSpace parameter_space);
         static void parsePushConstants(slang::VariableLayoutReflection* variable_layout, shader::ReflectedPushConstants& dst_push_constants);
 
         // @param reflected_member if this 'dst_reflected_data_node' from the 'fe::shader::ReflectedMember', then pass the parent. this is needed to define 'fe::shader::ReflectedMember::offset'. 'nullptr' by default

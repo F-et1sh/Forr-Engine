@@ -533,7 +533,10 @@ std::expected<fe::resource::ShaderFileData, fe::SlangParser::ShaderFileDataError
             // this reflects descriptors and push constants
             SlangParser::parseVariableRecursive(variable_layout,
                                                 shader_file_data.descriptor_layouts,
-                                                shader_file_data.push_constants_layouts);
+                                                shader_file_data.push_constants_layouts,
+                                                ParameterSpace{ .category     = variable_layout->getCategory(),
+                                                                .base_binding = variable_layout->getBindingIndex(),
+                                                                .base_set     = variable_layout->getBindingSpace() });
         }
     }
 
@@ -685,7 +688,12 @@ fe::SlangParser::BuildSpecializedParameterDesc(const shader::ReflectedDescriptor
 
         std::vector<shader::ReflectedDescriptor>    descriptor_layouts{};
         std::vector<shader::ReflectedPushConstants> push_constants{};
-        fe::SlangParser::parseVariableRecursive(variable_layout, descriptor_layouts, push_constants);
+        fe::SlangParser::parseVariableRecursive(variable_layout,
+                                                descriptor_layouts,
+                                                push_constants,
+                                                ParameterSpace{ .category     = variable_layout->getCategory(),
+                                                                .base_binding = variable_layout->getBindingIndex(),
+                                                                .base_set     = variable_layout->getBindingSpace() });
 
         for (const auto& descriptor_layout : descriptor_layouts) {
             if (descriptor_layout.data.name != reflected_descriptor.data.name) {
@@ -812,75 +820,99 @@ fe::SlangParser::specialize(const std::vector<shader::SpecializationArgument>& s
 
 void fe::SlangParser::parseVariableRecursive(slang::VariableLayoutReflection*             variable_layout,
                                              std::vector<shader::ReflectedDescriptor>&    descriptor_layouts,
-                                             std::vector<shader::ReflectedPushConstants>& push_constants_layouts) {
+                                             std::vector<shader::ReflectedPushConstants>& push_constants_layouts,
+                                             ParameterSpace                               parameter_space) {
     if (!variable_layout) {
         fe::logging::error("fe::SlangParser::parseVariableRecursive() : variable_layout was nullptr");
         return;
     }
 
-    SlangCategory category = variable_layout->getCategory();
+    const uint32_t category_count = variable_layout->getCategoryCount();
+    const size_t   before_count   = descriptor_layouts.size();
 
-    switch (category) {
-        case SlangCategory::DescriptorTableSlot: {
-            auto& descriptor_layout = descriptor_layouts.emplace_back();
-            SlangParser::parseDescriptorTable(variable_layout, descriptor_layout);
-        } break;
+    for (uint32_t i = 0; i < category_count; i++) {
+        const auto category = variable_layout->getCategoryByIndex(i);
 
-        case SlangCategory::PushConstantBuffer: {
-            auto& push_constants = push_constants_layouts.emplace_back();
-            SlangParser::parsePushConstants(variable_layout, push_constants);
-        } break;
+        switch (category) {
+            case slang::ParameterCategory::DescriptorTableSlot:
+            case slang::ParameterCategory::ConstantBuffer:
+            case slang::ParameterCategory::ShaderResource:
+            case slang::ParameterCategory::UnorderedAccess:
+            case slang::ParameterCategory::SamplerState: {
+                auto&          descriptor_layout = descriptor_layouts.emplace_back();
+                ParameterSpace local_space{
+                    .category     = category,
+                    .base_binding = parameter_space.base_binding,
+                    .base_set     = parameter_space.base_set,
+                };
+                SlangParser::parseDescriptorTable(variable_layout, descriptor_layout, local_space);
+            } break;
 
-        case SlangCategory::GenericResource: {
-            auto& descriptor_layout = descriptor_layouts.emplace_back();
+            case slang::ParameterCategory::PushConstantBuffer: {
+                auto& push_constants = push_constants_layouts.emplace_back();
+                SlangParser::parsePushConstants(variable_layout, push_constants);
+            } break;
 
-            slang::TypeLayoutReflection* type_layout = variable_layout->getTypeLayout();
+            case slang::ParameterCategory::GenericResource: {
+                auto& descriptor_layout = descriptor_layouts.emplace_back();
 
-            const char* type_name_raw = type_layout->getName();
-            const char* name_raw      = variable_layout->getName();
+                slang::TypeLayoutReflection* type_layout   = variable_layout->getTypeLayout();
+                const char*                  type_name_raw = type_layout ? type_layout->getName() : nullptr;
+                const char*                  name_raw      = variable_layout->getName();
 
-            descriptor_layout.data.name       = name_raw ? name_raw : (type_name_raw ? type_name_raw : S_UNKNOWN_VARIABLE_NAME);
-            descriptor_layout.descriptor_type = ShaderDescriptor::GENERIC;
+                descriptor_layout.data.name       = name_raw ? name_raw : (type_name_raw ? type_name_raw : S_UNKNOWN_VARIABLE_NAME);
+                descriptor_layout.descriptor_type = ShaderDescriptor::GENERIC;
 
-            descriptor_layout.stage_flags |= static_cast<uint32_t>(ShaderType::VERTEX);
-            descriptor_layout.stage_flags |= static_cast<uint32_t>(ShaderType::FRAGMENT);
-            descriptor_layout.stage_flags |= static_cast<uint32_t>(ShaderType::COMPUTE);
-            descriptor_layout.stage_flags |= static_cast<uint32_t>(ShaderType::GEOMETRY);
-        } break;
+                descriptor_layout.stage_flags |= static_cast<uint32_t>(ShaderType::VERTEX);
+                descriptor_layout.stage_flags |= static_cast<uint32_t>(ShaderType::FRAGMENT);
+                descriptor_layout.stage_flags |= static_cast<uint32_t>(ShaderType::COMPUTE);
+                descriptor_layout.stage_flags |= static_cast<uint32_t>(ShaderType::GEOMETRY);
+            } break;
 
-        case SlangCategory::SubElementRegisterSpace: {
-            auto*                            type_layout             = variable_layout->getTypeLayout();
-            slang::VariableLayoutReflection* element_variable_layout = type_layout->getElementVarLayout();
+            case slang::ParameterCategory::SubElementRegisterSpace: {
+                auto* type_layout = variable_layout->getTypeLayout();
+                if (!type_layout) {
+                    break;
+                }
 
-            //const char* name_raw = variable_layout->getName();
+                ParameterSpace next_space = parameter_space;
+                next_space.base_set += static_cast<uint32_t>(variable_layout->getOffset(slang::ParameterCategory::SubElementRegisterSpace));
 
-            //descriptor_layout.data.name       = name_raw ? name_raw : S_UNKNOWN_VARIABLE_NAME;
-            //descriptor_layout.descriptor_type = ShaderDescriptor::GENERIC;
+                slang::VariableLayoutReflection* element_variable  = type_layout->getElementVarLayout();
+                slang::TypeLayoutReflection*     element_type = element_variable ? element_variable->getTypeLayout() : nullptr;
 
-            //descriptor_layout.stage_flags |= static_cast<uint32_t>(ShaderType::VERTEX);
-            //descriptor_layout.stage_flags |= static_cast<uint32_t>(ShaderType::FRAGMENT);
-            //descriptor_layout.stage_flags |= static_cast<uint32_t>(ShaderType::COMPUTE);
-            //descriptor_layout.stage_flags |= static_cast<uint32_t>(ShaderType::GEOMETRY);
+                if (element_type && element_type->getKind() == slang::TypeReflection::Kind::Struct) {
+                    next_space.base_binding += static_cast<uint32_t>(element_variable->getOffset(slang::ParameterCategory::DescriptorTableSlot));
+                    const uint32_t field_count = element_type->getFieldCount();
+                    for (uint32_t field_i = 0; field_i < field_count; field_i++) {
+                        parseVariableRecursive(element_type->getFieldByIndex(field_i), descriptor_layouts, push_constants_layouts, next_space);
+                    }
+                }
+                else if (element_variable) {
+                    parseVariableRecursive(element_variable, descriptor_layouts, push_constants_layouts, next_space);
+                }
+            } break;
 
-            SlangParser::parseVariableRecursive(element_variable_layout, descriptor_layouts, push_constants_layouts);
-        } break;
+            case slang::ParameterCategory::Uniform:
+                // ...
+                break;
 
-        default: {
-            fe::logging::error("Slang -> Unified. Failed to reflect a variable\nUnknown slang::ParameterCategory : %i",
-                               category);
+            default: {
+                fe::logging::error("Slang -> Unified. Failed to reflect a variable\nUnknown slang::ParameterCategory : %i",
+                                   static_cast<int>(category));
+            } break;
         }
     }
 
     // TODO : check how this works and maybe remove later
-    const char* name = variable_layout->getName();
-    if (name) {
-        if (!descriptor_layouts.empty()) {
+    if (descriptor_layouts.size() == before_count + 1) {
+        if (const char* name = variable_layout->getName()) {
             descriptor_layouts.back().data.name = name;
         }
     }
 }
 
-void fe::SlangParser::parseDescriptorTable(slang::VariableLayoutReflection* variable_layout, shader::ReflectedDescriptor& dst_descriptor) {
+void fe::SlangParser::parseDescriptorTable(slang::VariableLayoutReflection* variable_layout, shader::ReflectedDescriptor& dst_descriptor, ParameterSpace parameter_space) {
     if (!variable_layout) {
         fe::logging::error("fe::SlangParser::parseDescriptorTable() : variable_layout was nullptr");
         return;
@@ -892,8 +924,9 @@ void fe::SlangParser::parseDescriptorTable(slang::VariableLayoutReflection* vari
         return;
     }
 
-    dst_descriptor.binding         = variable_layout->getOffset(slang::ParameterCategory::DescriptorTableSlot);
-    dst_descriptor.set             = variable_layout->getBindingSpace(slang::ParameterCategory::DescriptorTableSlot);
+    dst_descriptor.binding = parameter_space.base_binding + variable_layout->getOffset(parameter_space.category);
+    dst_descriptor.set     = parameter_space.base_set + variable_layout->getBindingSpace(parameter_space.category);
+
     dst_descriptor.data.array_size = 1;
     dst_descriptor.stage_flags     = static_cast<uint32_t>(ShaderType::NONE);
 

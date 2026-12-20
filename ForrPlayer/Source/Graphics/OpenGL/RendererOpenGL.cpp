@@ -73,6 +73,14 @@ std::expected<fe::graphics::ParameterHandle, fe::graphics::ParameterCreationErro
     OpenGLShaderParameterRing descriptor_ring{};
 
     for (auto& descriptor : descriptor_ring) {
+        if (parameter_desc.descriptor_type == shader::DescriptorType::GENERIC) {
+            return std::unexpected{ graphics::ParameterCreationErrors::FORGOT_TO_SPECIALIZE_GENERIC_DESCRIPTOR };
+        }
+        else if (parameter_desc.descriptor_type != shader::DescriptorType::UNIFORM_BUFFER &&
+                 parameter_desc.descriptor_type != shader::DescriptorType::STORAGE_BUFFER) {
+            return std::unexpected{ graphics::ParameterCreationErrors::UNSUPPORTED_DESCRIPTOR_TYPE };
+        }
+
         GLuint buffer_raw{};
         glCreateBuffers(1, &buffer_raw);
 
@@ -80,21 +88,8 @@ std::expected<fe::graphics::ParameterHandle, fe::graphics::ParameterCreationErro
                            GL_MAP_PERSISTENT_BIT |
                            GL_MAP_COHERENT_BIT;
 
-        if (parameter_desc.descriptor_type == shader::DescriptorType::UNIFORM_BUFFER) {
-            glNamedBufferStorage(buffer_raw, buffer_size, nullptr, flags);
-            descriptor.mapped = static_cast<std::byte*>(glMapNamedBufferRange(buffer_raw, 0, buffer_size, flags));
-        }
-        else if (parameter_desc.descriptor_type == shader::DescriptorType::STORAGE_BUFFER) {
-            glNamedBufferStorage(buffer_raw, buffer_size, nullptr, flags);
-            descriptor.mapped = static_cast<std::byte*>(glMapNamedBufferRange(buffer_raw, 0, buffer_size, flags));
-        }
-        else if (parameter_desc.descriptor_type == shader::DescriptorType::GENERIC) {
-            return std::unexpected{ graphics::ParameterCreationErrors::FORGOT_TO_SPECIALIZE_GENERIC_DESCRIPTOR };
-        }
-        else {
-            glDeleteBuffers(1, &buffer_raw);
-            return std::unexpected{ graphics::ParameterCreationErrors::UNSUPPORTED_DESCRIPTOR_TYPE };
-        }
+        glNamedBufferStorage(buffer_raw, buffer_size, nullptr, flags);
+        descriptor.mapped = static_cast<std::byte*>(glMapNamedBufferRange(buffer_raw, 0, buffer_size, flags));
 
         if (!descriptor.mapped) {
             glDeleteBuffers(1, &buffer_raw);
@@ -143,6 +138,18 @@ void fe::RendererOpenGL::WriteParameter(fe::graphics::ParameterHandle parameter_
         return;
     }
     OpenGLShaderParameter& descriptor = descriptor_ring->operator[](m_CurrentFrame);
+    if (data.size() > descriptor.size) {
+        fe::logging::error("Failed to write parameter. Passed data size was bigger than descriptor size."
+                           "\nPassed data size : %llu. Descriptor size : %llu"
+                           "\nParameterHandle :\nindex = %i\ngeneration = %i\nset = %i\nbinding = %i",
+                           static_cast<uint64_t>(data.size()),
+                           static_cast<uint64_t>(descriptor.size),
+                           static_cast<uint32_t>(parameter_id.index()),
+                           static_cast<uint32_t>(parameter_id.generation()),
+                           static_cast<uint32_t>(parameter_id.custom_fields().set),
+                           static_cast<uint32_t>(parameter_id.custom_fields().binding));
+        return;
+    }
     std::memcpy(descriptor.mapped, data.data(), data.size());
 }
 
