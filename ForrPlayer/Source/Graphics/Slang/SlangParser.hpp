@@ -46,25 +46,6 @@ namespace fe {
             NOTHING_TO_SPECIALIZE
         };
 
-        struct ShaderSourcesResult {
-            shader::ProgramSources program_sources{};
-
-            // TODO : think about unifying this. I don't like this 'DescriptorLayout' here
-            struct DescriptorLayout {
-                fe::hashed_string      name{};
-                shader::DescriptorType descriptor_type{};
-                uint32_t               binding{};
-                uint32_t               set{};
-            };
-
-            std::vector<DescriptorLayout> descriptor_layouts{};
-
-            ShaderSourcesResult()  = default;
-            ~ShaderSourcesResult() = default;
-
-            FORR_CLASS_MOVABLEONLY(ShaderSourcesResult)
-        };
-
         struct ParameterSpace {
             slang::ParameterCategory category{ slang::ParameterCategory::DescriptorTableSlot };
             uint32_t                 base_binding{ 0 };
@@ -80,7 +61,7 @@ namespace fe {
         FORR_CLASS_NONCOPYABLE(SlangParser)
 
         // TODO : firstly pass whole 'fe::PipelineDesc', then collapse this function, making the class more modular
-        FORR_NODISCARD static std::expected<ShaderSourcesResult, ShaderBuildErrors> BuildShaderSources(const graphics::PipelineDesc& pipeline_desc, const ResourceManager& resource_manager);
+        FORR_NODISCARD static std::expected<fe::shader::ProgramSources, ShaderBuildErrors> BuildShaderSources(const graphics::PipelineDesc& pipeline_desc, const ResourceManager& resource_manager);
 
         // TODO : return whole 'resource::ShaderFileData', then collapse this function, making the class more modular
         FORR_NODISCARD static std::expected<resource::ShaderFileData, ShaderFileDataErrors> BuildShaderFileData(const std::filesystem::path& resource_full_path);

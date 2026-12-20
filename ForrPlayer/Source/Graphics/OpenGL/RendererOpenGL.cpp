@@ -189,27 +189,10 @@ std::expected<fe::graphics::PipelineHandle, fe::graphics::PipelineCreationErrors
         }
     }
 
-    const auto& shader_sources_result_value = shader_sources_result.value();
-
     OpenGLPipeline opengl_pipeline{};
 
-    GLuint shader_program_raw = this->createShaderProgramRaw(shader_sources_result_value.program_sources);
+    GLuint shader_program_raw = this->createShaderProgramRaw(shader_sources_result.value());
     opengl_pipeline.shader_program.attach(shader_program_raw);
-
-    for (const auto& descriptor_layout : shader_sources_result_value.descriptor_layouts) {
-        if (descriptor_layout.descriptor_type == shader::DescriptorType::UNIFORM_BUFFER) {
-            const GLuint block_index = glGetProgramResourceIndex(shader_program_raw, GL_UNIFORM_BLOCK, descriptor_layout.name.c_str());
-            if (block_index != GL_INVALID_INDEX) {
-                glUniformBlockBinding(shader_program_raw, block_index, descriptor_layout.binding);
-            }
-        }
-        else if (descriptor_layout.descriptor_type == shader::DescriptorType::STORAGE_BUFFER) {
-            const GLuint block_index = glGetProgramResourceIndex(shader_program_raw, GL_SHADER_STORAGE_BLOCK, descriptor_layout.name.c_str());
-            if (block_index != GL_INVALID_INDEX) {
-                glShaderStorageBlockBinding(shader_program_raw, block_index, descriptor_layout.binding);
-            }
-        }
-    }
 
     // clang-format off
     switch (pipeline_desc.pipeline_flags.render_mode) {
