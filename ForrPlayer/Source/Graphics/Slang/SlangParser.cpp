@@ -531,9 +531,11 @@ std::expected<fe::resource::ShaderFileData, fe::SlangParser::ShaderFileDataError
             SlangParser::parseVariableRecursive(variable_layout,
                                                 shader_file_data.descriptor_layouts,
                                                 shader_file_data.push_constants_layouts,
-                                                ParameterSpace{ .category     = variable_layout->getCategory(),
-                                                                .base_binding = variable_layout->getBindingIndex(),
-                                                                .base_set     = variable_layout->getBindingSpace() });
+                                                ParameterSpace{
+                                                    .category     = variable_layout->getCategory(),
+                                                    .base_binding = 0,
+                                                    .base_set     = 0,
+                                                });
         }
     }
 
@@ -686,9 +688,11 @@ fe::SlangParser::BuildSpecializedParameterDesc(const shader::ReflectedDescriptor
         fe::SlangParser::parseVariableRecursive(variable_layout,
                                                 descriptor_layouts,
                                                 push_constants,
-                                                ParameterSpace{ .category     = variable_layout->getCategory(),
-                                                                .base_binding = variable_layout->getBindingIndex(),
-                                                                .base_set     = variable_layout->getBindingSpace() });
+                                                ParameterSpace{
+                                                    .category     = variable_layout->getCategory(),
+                                                    .base_binding = 0,
+                                                    .base_set     = 0,
+                                                });
 
         for (const auto& descriptor_layout : descriptor_layouts) {
             if (descriptor_layout.data.name != reflected_descriptor.data.name) {
