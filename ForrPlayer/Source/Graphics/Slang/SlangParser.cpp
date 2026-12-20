@@ -716,6 +716,13 @@ fe::SlangParser::BuildSpecializedParameterDesc(const shader::ReflectedDescriptor
 
         slang::VariableLayoutReflection* variable_layout = layout->getParameterByIndex(i);
         fe::logging::info("variable %s", variable_layout->getName());
+        fe::logging::info("type layout %s", variable_layout->getTypeLayout()->getName());
+        fe::logging::info("type %s", variable_layout->getType()->getName());
+
+        Slang::ComPtr<slang::IBlob> name{};
+        variable_layout->getType()->getFullName(name.writeRef());
+
+        fe::logging::info("full name %s", (const char*)name->getBufferPointer());
 
         if (variable_layout->getName() != reflected_descriptor.data.name) {
             continue;
