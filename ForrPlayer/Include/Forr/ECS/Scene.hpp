@@ -441,12 +441,26 @@ namespace fe {
             }
         }
 
+        template <typename... Type>
+        FORR_NODISCARD auto try_get(FORR_MAYBE_UNUSED const entt::entity entity) const {
+            return std::as_const(m_registry.get().try_get<Type...>(entity));
+        }
+
+        template <typename... Type>
+        FORR_NODISCARD auto try_get(FORR_MAYBE_UNUSED const entt::entity entity) {
+            return m_registry.get().try_get<Type...>(entity);
+        }
+
         template <typename... Components>
         FORR_NODISCARD auto view() const {
             return std::as_const(m_registry.get()).view<Components...>();
         }
 
-        FORR_NODISCARD const entt::registry& registry() const { return m_registry; }
+        FORR_NODISCARD bool valid(const entt::entity entity) const {
+            return m_registry.get().valid(entity);
+        }
+
+        FORR_NODISCARD const entt::registry& registry() const { return m_registry.get(); }
         ReactiveRegistry&                    change_registry(entt::registry& registry_to) {
             m_registry = registry_to;
             return *this;
@@ -564,7 +578,6 @@ namespace fe {
     // @tparam Other dirty_storage is filled by entities, which's 'MainComponent' or any of components from 'Other'
     //               has been constructed or updated. you can call this 'affected by components'
     //
-    // @param registry the registry there is rule is going to work
     // @param dirty_storage the reactive storage to put the entities, which's components has constructed or updated
     template <typename RelatedComponent, typename MainComponent, typename... Other>
     void bind_related_component(ReactiveDirtyStorage& dirty_storage) noexcept {

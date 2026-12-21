@@ -124,6 +124,8 @@ namespace fe::component {
                 parent_relationship_component.children_count++;
             });
 
+            registry.patch<Transform>(child);
+
             return true;
         }
 
@@ -172,6 +174,8 @@ namespace fe::component {
                 child_relationship_component.previous_sibling = entt::null;
                 child_relationship_component.next_sibling     = entt::null;
             });
+
+            registry.patch<Transform>(child);
 
             return true;
         }

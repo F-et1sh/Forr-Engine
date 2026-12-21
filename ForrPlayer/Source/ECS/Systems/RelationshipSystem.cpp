@@ -24,6 +24,10 @@ void fe::RelationshipSystem::Initialize(fe::context& context, RelationshipSystem
 
 void fe::RelationshipSystem::Update(fe::context& context, RelationshipSystemData& data) {
     for (const auto& [parent] : data.dirty_storage.view().each()) {
+        if (!data.registry.valid(parent)) {
+            continue;
+        }
+
         component::Relationship::run_for_all_children([&](entt::entity child) {
             data.registry.registry_unsafe().destroy(child);
         },

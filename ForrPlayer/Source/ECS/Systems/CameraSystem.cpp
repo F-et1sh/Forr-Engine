@@ -27,6 +27,10 @@ void fe::CameraSystem::Initialize(fe::context& context, CameraSystemData& data) 
 
 void fe::CameraSystem::Update(fe::context& context, CameraSystemData& data) {
     for (auto [entity, camera_component, local_to_world_component] : data.dirty_storage.view<component::Camera, component::LocalToWorld>().each()) {
+        if (!data.registry.valid(entity)) {
+            continue;
+        }
+
         component::ViewProjection view_projection_component{};
 
         std::visit([&view_projection_component](auto&& camera_settigs) {

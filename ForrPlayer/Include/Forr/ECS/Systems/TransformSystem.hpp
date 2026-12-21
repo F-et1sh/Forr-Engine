@@ -29,5 +29,13 @@ namespace fe {
         static void Initialize(fe::context& context, TransformSystemData& data);
         static void Update(fe::context& context, TransformSystemData& data);
         static void Release(fe::context& context, TransformSystemData& data);
+
+    private:
+        static component::LocalToWorld updateLocalToWorld(entt::entity                   entity,
+                                                          ReactiveRegistry&              registry,
+                                                          const component::LocalToWorld& parent_local_to_world = { glm::mat4(1.0f) });
+        static void                    updateChildrenRecursively(entt::entity                   parent,
+                                                                 ReactiveRegistry&              registry,
+                                                                 const component::LocalToWorld& parent_local_to_world = { glm::mat4(1.0f) });
     };
 } // namespace fe
