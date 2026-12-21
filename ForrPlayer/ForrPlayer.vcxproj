@@ -125,6 +125,7 @@ call "$(ProjectDir)..\Scripts\copy_to_shader.bat" "$(ProjectDir).."</Command>
     <ClInclude Include="Include\Forr\Core\unique_handle.hpp" />
     <ClInclude Include="Include\Forr\ECS\Scene.hpp" />
     <ClInclude Include="Include\Forr\ECS\Systems\CameraSystem.hpp" />
+    <ClInclude Include="Include\Forr\ECS\Systems\RelationshipSystem.hpp" />
     <ClInclude Include="Include\Forr\ECS\Systems\TransformSystem.hpp" />
     <ClInclude Include="Include\Forr\Events\EventBus.hpp" />
     <ClInclude Include="Include\Forr\Events\Events.hpp" />
@@ -175,6 +176,7 @@ call "$(ProjectDir)..\Scripts\copy_to_shader.bat" "$(ProjectDir).."</Command>
     <ClCompile Include="Source\Core\dll_api.cpp" />
     <ClCompile Include="Source\Core\type_registry.cpp" />
     <ClCompile Include="Source\ECS\Systems\CameraSystem.cpp" />
+    <ClCompile Include="Source\ECS\Systems\RelationshipSystem.cpp" />
     <ClCompile Include="Source\ECS\Systems\TransformSystem.cpp" />
     <ClCompile Include="Source\Graphics\RenderGraph.cpp" />
     <ClCompile Include="Source\Graphics\Slang\SlangParser.cpp" />

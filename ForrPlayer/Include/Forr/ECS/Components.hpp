@@ -76,7 +76,8 @@ namespace fe::component {
         entt::entity previous_sibling{ entt::null };
         entt::entity next_sibling{ entt::null };
         entt::entity parent{ entt::null };
-
+        
+        // @returns 'true' if success, 'false' otherwise
         static bool attach_child_to_parent(entt::entity child, entt::entity parent, entt::registry& registry) {
             if (child == parent ||
                 child == entt::null ||
@@ -126,6 +127,7 @@ namespace fe::component {
             return true;
         }
 
+        // @returns 'true' if success, 'false' otherwise
         static bool detach_child_from_parent(entt::entity child, entt::registry& registry) {
             if (child == entt::null || !registry.valid(child)) {
                 return false;
@@ -170,6 +172,66 @@ namespace fe::component {
                 child_relationship_component.previous_sibling = entt::null;
                 child_relationship_component.next_sibling     = entt::null;
             });
+
+            return true;
+        }
+
+        // this function runs your lambda through all children of the parent
+        // it can be invoked by :
+        //
+        // [](entt::entity) -> void {}
+        // [](const Relationship&) -> void {}
+        // [](size_t) -> void {}
+        // []() -> void {}
+        //
+        // or any other combination of these arguments
+        // 'fe::component::Relationship' is always passed as 'const T&' because
+        // you're not allowed to change it without 'entt::registry::patch<>()' anyway
+        //
+        // @returns 'true' if success, 'false' otherwise
+        template <typename Func>
+        static bool run_for_all_children(Func&& func, entt::entity parent, entt::registry& registry) {
+            if (parent == entt::null) {
+                return false;
+            }
+
+            size_t i = 0;
+
+            entt::entity current_child = registry.get<Relationship>(parent).first_child;
+            while (current_child != entt::null) {
+                const auto& current_child_relationship_component = registry.get<Relationship>(current_child);
+
+                if constexpr (std::is_invocable_v<Func, entt::entity>) {
+                    func(current_child);
+                }
+                else if constexpr (std::is_invocable_v<Func, Relationship&>) {
+                    func(current_child_relationship_component);
+                }
+                else if constexpr (std::is_invocable_v<Func, size_t>) {
+                    func(i);
+                }
+                else if constexpr (std::is_invocable_v<Func, entt::entity, const Relationship&>) {
+                    func(current_child, current_child_relationship_component);
+                }
+                else if constexpr (std::is_invocable_v<Func, entt::entity, const Relationship&, size_t>) {
+                    func(current_child, current_child_relationship_component, i);
+                }
+                else if constexpr (std::is_invocable_v<Func, entt::entity, size_t, const Relationship&>) {
+                    func(current_child, i, current_child_relationship_component);
+                }
+                else if constexpr (std::is_invocable_v<Func, size_t, entt::entity, const Relationship&>) {
+                    func(i, current_child, current_child_relationship_component);
+                }
+                else if constexpr (std::is_invocable_v<Func, size_t, const Relationship&, entt::entity>) {
+                    func(i, current_child_relationship_component, current_child);
+                }
+                else if constexpr (std::is_invocable_v<Func>) {
+                    func();
+                }
+
+                current_child = current_child_relationship_component.next_sibling;
+                i++;
+            }
 
             return true;
         }

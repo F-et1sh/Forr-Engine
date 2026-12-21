@@ -228,7 +228,7 @@ namespace fe {
     private:
         HandleT                             m_index{ std::numeric_limits<HandleT>::max() };
         GenerationT                         m_generation{ std::numeric_limits<GenerationT>::max() };
-        FORR_NO_UNIQUE_ADDRESS CustomFields m_custom_fields{}; // TODO : urgently check this part of code
+        FORR_NO_UNIQUE_ADDRESS CustomFields m_custom_fields{}; // TODO : check this part of code somehow
     };
 
     template <typename T,
@@ -252,7 +252,7 @@ namespace fe {
         }
     };
 
-    // TODO : use generation '0' as null
+    // TODO : use generation '0' as invalid
     template <storable_t T, pointer_t PointerT = pointer<T>>
     class typed_pointer_storage {
     public:
@@ -581,7 +581,7 @@ namespace fe {
                     func(ptr, object, index);
                 }
                 else if constexpr (std::is_invocable_v<Func, T&, size_t>) {
-                    func(object, index); // instead of this
+                    func(object, index);
                 }
                 else if constexpr (std::is_invocable_v<Func, PointerT, size_t>) {
                     func(ptr, index);
@@ -591,7 +591,7 @@ namespace fe {
                 }
                 // without index
                 else if constexpr (std::is_invocable_v<Func, T&, PointerT>) {
-                    func(object, ptr); // this
+                    func(object, ptr);
                 }
                 else if constexpr (std::is_invocable_v<Func, PointerT, T&>) {
                     func(ptr, object);

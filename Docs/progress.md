@@ -11,7 +11,8 @@
 ### Done
     'fe::component::Relationship' added
     'fe::component::Relationship::attach_child_to_parent()' and 'fe::component::Relationship::detach_child_from_parent()' done
-
+    destory, remove and erase functions provided for 'fe::ReactiveRegistry'. 'fe::component::Relationship::run_for_all_children()' added
+   
 ### Problem
     -
 

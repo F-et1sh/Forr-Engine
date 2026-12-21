@@ -392,9 +392,42 @@ namespace fe {
             }
         }
 
-        // there is no remove() function because you can't remove component without accessing
-        // the registry, so there is no need in that function here
-        // the main idea of 'ReactiveRegistry' is to prevent changing components without telling the 'entt::registry' about that
+        template <typename Type, typename... Other>
+        decltype(auto) remove(const entt::entity entity) {
+            return m_registry.get().remove<Type, std::forward<Other>()...>(entity);
+        }
+
+        template <typename Type, typename... Other, std::input_iterator It>
+        decltype(auto) remove(It first, It last) {
+            return m_registry.get().remove<Type, std::forward<Other>()...>(first, last);
+        }
+
+        template <typename Type, typename... Other>
+        void erase(const entt::entity entity) {
+            m_registry.get().erase<Type, std::forward<Other>()...>(entity);
+        }
+
+        template <typename Type, typename... Other, std::input_iterator It>
+        void erase(It first, It last) {
+            m_registry.get().erase<Type, std::forward<Other>()...>(first, last);
+        }
+
+        template <typename Func>
+        void erase_if(const entt::entity entity, Func func) {
+            m_registry.get().erase_if<Func>(entity, func);
+        }
+
+        decltype(auto) destroy(const entt::entity entity) {
+            return m_registry.get().destroy(entity);
+        }
+
+        decltype(auto) destroy(const entt::entity entity, const uint16_t version) {
+            return m_registry.get().destroy(entity, version);
+        }
+
+        void destroy(std::input_iterator auto first, std::input_iterator auto last) {
+            m_registry.get().destroy(first, last);
+        }
 
         template <typename T>
         FORR_NODISCARD decltype(auto) get(entt::entity entity) const {
@@ -427,7 +460,7 @@ namespace fe {
         //        and you have only 'ReactiveRegistry' nearby
         //
         // @returns non-const 'entt::registry'
-        FORR_NODISCARD entt::registry& registry_unsafe() { return m_registry; }
+        FORR_NODISCARD entt::registry& registry_unsafe() { return m_registry.get(); }
 
     private:
         std::reference_wrapper<entt::registry> m_registry;

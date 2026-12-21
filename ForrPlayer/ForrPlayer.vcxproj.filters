@@ -55,6 +55,7 @@
     <ClInclude Include="Include\Forr\Core\unique_handle.hpp" />
     <ClInclude Include="Include\Forr\Core\tuple.hpp" />
     <ClInclude Include="Include\Forr\Graphics\Shared.hpp" />
+    <ClInclude Include="Include\Forr\ECS\Systems\RelationshipSystem.hpp" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Source\Application.cpp" />
@@ -81,5 +82,6 @@
     <ClCompile Include="Source\ECS\Systems\CameraSystem.cpp" />
     <ClCompile Include="Source\Core\dll_api.cpp" />
     <ClCompile Include="Source\Core\type_registry.cpp" />
+    <ClCompile Include="Source\ECS\Systems\RelationshipSystem.cpp" />
   </ItemGroup>
 </Project>
