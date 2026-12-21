@@ -1,5 +1,10 @@
 # Forr-Engine Not now, but :
 
+# Added 21.12.2026
+- provide smart 'fe::SlangParser::loadModule()', which will load all dependencies and check for double loading
+- provide errors handling in OpenGL backend
+- provide better logging
+
 # Added 18.12.2026
 - create tools to make materials' creation easier
 

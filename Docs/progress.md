@@ -4,12 +4,13 @@
 ### Goal
     provide relationship logic in general and especially in the 'fe::TransformSystem'
     remove 'fe::Application'
-    provide smart 'fe::SlangParser::loadModule()', which will load all dependencies and check for double loading
-    provide errors handling in OpenGL backend
-    provide better logging
+    provide smart 'fe::SlangParser::loadModule()', which will load all dependencies and check for double loading ( moved to 'not-not-but.md' )
+    provide errors handling in OpenGL backend ( moved to 'not-not-but.md' )
+    provide better logging ( moved to 'not-not-but.md' )
 
 ### Done
     'fe::component::Relationship' added
+    'fe::component::Relationship::attach_child_to_parent()' and 'fe::component::Relationship::detach_child_from_parent()' done
 
 ### Problem
     -

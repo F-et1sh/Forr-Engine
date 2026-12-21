@@ -77,19 +77,102 @@ namespace fe::component {
         entt::entity next_sibling{ entt::null };
         entt::entity parent{ entt::null };
 
-        bool attach_child(entt::entity child, entt::entity parent, entt::registry& registry) {
-if (child == parent) { return false; }
-const auto& parent_relationship_component = registry<component::Relationship>(parent);
-entt::entity current_entity = parent_relationship_component.first_child;
-while (current_entity != entt::null) {
-const auto& current_entity_relationship_component = registry.get<component::Relationship>(current_entity);
-if (current_entity == child) {
-return false;
-}
-current_entity = current_entity_relationship_component.next_sibling;
-}
-// TODO : attaching logic
-}
+        static bool attach_child_to_parent(entt::entity child, entt::entity parent, entt::registry& registry) {
+            if (child == parent ||
+                child == entt::null ||
+                parent == entt::null ||
+                !registry.valid(child) ||
+                !registry.valid(parent)) {
+                return false;
+            }
+
+            const auto& child_relationship_component  = registry.get_or_emplace<Relationship>(child);
+            const auto& parent_relationship_component = registry.get_or_emplace<Relationship>(parent);
+
+            if (child_relationship_component.parent == parent) {
+                return false;
+            }
+
+            for (entt::entity ancestor = parent_relationship_component.parent; ancestor != entt::null;) {
+                if (ancestor == child) {
+                    return false;
+                }
+                const auto* ancestor_relationship_component = registry.try_get<Relationship>(ancestor);
+                ancestor                                    = ancestor_relationship_component ? ancestor_relationship_component->parent : entt::null;
+            }
+
+            if (child_relationship_component.parent != entt::null) {
+                detach_child_from_parent(child, registry);
+            }
+
+            const entt::entity old_first = parent_relationship_component.first_child;
+            registry.patch<Relationship>(child, [parent, old_first](Relationship& child_relationship_component) {
+                child_relationship_component.parent           = parent;
+                child_relationship_component.previous_sibling = entt::null;
+                child_relationship_component.next_sibling     = old_first;
+            });
+
+            if (old_first != entt::null) {
+                registry.patch<Relationship>(old_first, [child](Relationship& old_first_relationship_component) {
+                    old_first_relationship_component.previous_sibling = child;
+                });
+            }
+
+            registry.patch<Relationship>(parent, [child](Relationship& parent_relationship_component) {
+                parent_relationship_component.first_child = child;
+                parent_relationship_component.children_count++;
+            });
+
+            return true;
+        }
+
+        static bool detach_child_from_parent(entt::entity child, entt::registry& registry) {
+            if (child == entt::null || !registry.valid(child)) {
+                return false;
+            }
+
+            const auto* child_relationship_component = registry.try_get<Relationship>(child);
+            if (!child_relationship_component || child_relationship_component->parent == entt::null) {
+                return false;
+            }
+
+            const entt::entity parent           = child_relationship_component->parent;
+            const entt::entity previous_sibling = child_relationship_component->previous_sibling;
+            const entt::entity next_sibling     = child_relationship_component->next_sibling;
+
+            if (previous_sibling != entt::null) {
+                registry.patch<Relationship>(previous_sibling, [next_sibling](Relationship& previous_sibling_relationship_component) {
+                    previous_sibling_relationship_component.next_sibling = next_sibling;
+                });
+            }
+            else if (registry.valid(parent) && registry.all_of<Relationship>(parent)) {
+                registry.patch<Relationship>(parent, [next_sibling](Relationship& parent_relationship_component) {
+                    parent_relationship_component.first_child = next_sibling;
+                });
+            }
+
+            if (next_sibling != entt::null) {
+                registry.patch<Relationship>(next_sibling, [previous_sibling](Relationship& next_sibling_relationship_component) {
+                    next_sibling_relationship_component.previous_sibling = previous_sibling;
+                });
+            }
+
+            if (registry.valid(parent) && registry.all_of<Relationship>(parent)) {
+                registry.patch<Relationship>(parent, [](Relationship& parent_relationship_component) {
+                    if (parent_relationship_component.children_count > 0) {
+                        parent_relationship_component.children_count--;
+                    }
+                });
+            }
+
+            registry.patch<Relationship>(child, [](Relationship& child_relationship_component) {
+                child_relationship_component.parent           = entt::null;
+                child_relationship_component.previous_sibling = entt::null;
+                child_relationship_component.next_sibling     = entt::null;
+            });
+
+            return true;
+        }
     };
 
     // TODO remove
