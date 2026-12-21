@@ -70,6 +70,14 @@ namespace fe::component {
         glm::mat4 view_projection{};
     };
 
+    struct Relationship {
+        std::size_t  children_count{ 0 };
+        entt::entity first_child{ entt::null };
+        entt::entity previous_sibling{ entt::null };
+        entt::entity next_sibling{ entt::null };
+        entt::entity parent{ entt::null };
+    };
+
     struct Light {
         glm::mat4 transform{}; // temp
 
