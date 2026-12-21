@@ -76,8 +76,23 @@ namespace fe::component {
         entt::entity previous_sibling{ entt::null };
         entt::entity next_sibling{ entt::null };
         entt::entity parent{ entt::null };
+
+        bool attach_child(entt::entity child, entt::entity parent, entt::registry& registry) {
+if (child == parent) { return false; }
+const auto& parent_relationship_component = registry<component::Relationship>(parent);
+entt::entity current_entity = parent_relationship_component.first_child;
+while (current_entity != entt::null) {
+const auto& current_entity_relationship_component = registry.get<component::Relationship>(current_entity);
+if (current_entity == child) {
+return false;
+}
+current_entity = current_entity_relationship_component.next_sibling;
+}
+// TODO : attaching logic
+}
     };
 
+    // TODO remove
     struct Light {
         glm::mat4 transform{}; // temp
 
