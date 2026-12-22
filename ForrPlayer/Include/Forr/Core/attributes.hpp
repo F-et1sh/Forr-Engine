@@ -62,7 +62,7 @@
 #define FORR_UNLIKELY [[unlikely]]
 #define FORR_CONSTEVAL consteval
 #define FORR_CONSTINIT constinit
-#define FORR_NO_UNIQUE_ADDRESS [[no_unique_address]]
+#define FORR_NO_UNIQUE_ADDRESS [[msvc::no_unique_address]]
 #else
 #define FORR_LIKELY
 #define FORR_UNLIKELY

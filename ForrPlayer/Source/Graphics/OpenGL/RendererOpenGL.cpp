@@ -110,17 +110,17 @@ void fe::RendererOpenGL::BindParameter(fe::graphics::ParameterHandle parameter_i
         fe::logging::error("Failed to write parameter. Failed to get descriptor ring.\nParameterHandle :\nindex = %i\ngeneration = %i\nset = %i\nbinding = %i",
                            static_cast<uint32_t>(parameter_id.index()),
                            static_cast<uint32_t>(parameter_id.generation()),
-                           static_cast<uint32_t>(parameter_id.custom_fields().set),
-                           static_cast<uint32_t>(parameter_id.custom_fields().binding));
+                           static_cast<uint32_t>(parameter_id.metadata().set),
+                           static_cast<uint32_t>(parameter_id.metadata().binding));
         return;
     }
     OpenGLShaderParameter& descriptor = descriptor_ring->operator[](m_CurrentFrame);
 
     if (descriptor.type == shader::DescriptorType::STORAGE_BUFFER) {
-        glBindBufferBase(GL_SHADER_STORAGE_BUFFER, static_cast<GLuint>(parameter_id.custom_fields().binding), descriptor.buffer.get());
+        glBindBufferBase(GL_SHADER_STORAGE_BUFFER, static_cast<GLuint>(parameter_id.metadata().binding), descriptor.buffer.get());
     }
     else if (descriptor.type == shader::DescriptorType::UNIFORM_BUFFER) {
-        glBindBufferBase(GL_UNIFORM_BUFFER, static_cast<GLuint>(parameter_id.custom_fields().binding), descriptor.buffer.get());
+        glBindBufferBase(GL_UNIFORM_BUFFER, static_cast<GLuint>(parameter_id.metadata().binding), descriptor.buffer.get());
     }
     else {
         fe::logging::error("OpenGL::BindBuffer() : Failed to bind buffer. Unsupported descriptor type %i", descriptor.type);
@@ -133,8 +133,8 @@ void fe::RendererOpenGL::WriteParameter(fe::graphics::ParameterHandle parameter_
         fe::logging::error("Failed to write parameter. Failed to get descriptor ring.\nParameterHandle :\nindex = %i\ngeneration = %i\nset = %i\nbinding = %i",
                            static_cast<uint32_t>(parameter_id.index()),
                            static_cast<uint32_t>(parameter_id.generation()),
-                           static_cast<uint32_t>(parameter_id.custom_fields().set),
-                           static_cast<uint32_t>(parameter_id.custom_fields().binding));
+                           static_cast<uint32_t>(parameter_id.metadata().set),
+                           static_cast<uint32_t>(parameter_id.metadata().binding));
         return;
     }
     OpenGLShaderParameter& descriptor = descriptor_ring->operator[](m_CurrentFrame);
@@ -146,8 +146,8 @@ void fe::RendererOpenGL::WriteParameter(fe::graphics::ParameterHandle parameter_
                            static_cast<uint64_t>(descriptor.size),
                            static_cast<uint32_t>(parameter_id.index()),
                            static_cast<uint32_t>(parameter_id.generation()),
-                           static_cast<uint32_t>(parameter_id.custom_fields().set),
-                           static_cast<uint32_t>(parameter_id.custom_fields().binding));
+                           static_cast<uint32_t>(parameter_id.metadata().set),
+                           static_cast<uint32_t>(parameter_id.metadata().binding));
         return;
     }
     std::memcpy(descriptor.mapped, data.data(), data.size());
@@ -159,8 +159,8 @@ void fe::RendererOpenGL::DestroyParameter(fe::graphics::ParameterHandle paramete
         fe::logging::error("Failed to destroy parameter. Failed to get descriptor ring.\nParameterHandle :\nindex = %i\ngeneration = %i\nset = %i\nbinding = %i",
                            static_cast<uint32_t>(parameter_id.index()),
                            static_cast<uint32_t>(parameter_id.generation()),
-                           static_cast<uint32_t>(parameter_id.custom_fields().set),
-                           static_cast<uint32_t>(parameter_id.custom_fields().binding));
+                           static_cast<uint32_t>(parameter_id.metadata().set),
+                           static_cast<uint32_t>(parameter_id.metadata().binding));
         return;
     }
 

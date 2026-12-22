@@ -28,7 +28,7 @@ namespace fe {
     using default_generation_t = uint32_t;
     using default_packed_t     = uint64_t;
 
-    struct empty_custom_fields_t {};
+    struct empty_metadata_t {};
 
     template <typename T>
     concept storable_t =
@@ -40,12 +40,12 @@ namespace fe {
         !std::is_function_v<T> &&
         std::destructible<T>;
 
-    // this is pointer concept without custom fields
+    // this is pointer concept without metadata
     template <typename T>
     concept base_pointer_t = requires(T t) {
         typename T::HandleType;
         typename T::GenerationType;
-        typename T::CustomFieldsType; // this must be here anyway
+        typename T::MetadataType; // this must be here anyway
 
         { T{} };
 
@@ -53,26 +53,26 @@ namespace fe {
         { t.generation() } -> std::same_as<typename T::GenerationType>;
     };
 
-    // this includes custom fields checking
+    // this includes metadata checking
     template <typename T>
     concept pointer_t = base_pointer_t<T> && // base
-                        // without custom fields
-                        ((std::is_same_v<typename T::CustomFieldsType, empty_custom_fields_t> &&
+                        // without metadata
+                        ((std::is_same_v<typename T::MetadataType, empty_metadata_t> &&
                           requires {
                               { T(std::declval<typename T::HandleType>(),
                                   std::declval<typename T::GenerationType>()) };
                           }) ||
-                         // with custom fields
+                         // with metadata
                          requires(T t) {
                              { T(std::declval<typename T::HandleType>(),
                                  std::declval<typename T::GenerationType>(),
-                                 std::declval<typename T::CustomFieldsType>()) };
+                                 std::declval<typename T::MetadataType>()) };
 
-                             { t.custom_fields() } -> std::same_as<typename T::CustomFieldsType&>;
+                             { t.metadata() } -> std::same_as<typename T::MetadataType&>;
                          });
 
     template <typename T>
-    struct custom_fields_traits {
+    struct metadata_traits {
     private:
         template <typename C>
         static auto test(int) -> decltype(&C::operator(), std::true_type{});
@@ -85,36 +85,73 @@ namespace fe {
     };
 
     template <typename T>
-    concept custom_fields_t = std::same_as<T, empty_custom_fields_t> || custom_fields_traits<T>::value;
+    concept metadata_t = std::same_as<T, empty_metadata_t> || metadata_traits<T>::value;
 
     template <typename T,
               typename HandleT,
               typename GenerationT,
-              typename CustomFields,
+              typename Metadata,
               typename PackedT>
-    concept pointer_packer_t = requires(HandleT      index,
-                                        GenerationT  generation,
-                                        CustomFields fields) {
-        custom_fields_t<CustomFields>;
+    concept pointer_packer_t = requires(HandleT     index,
+                                        GenerationT generation,
+                                        Metadata    fields) {
+        metadata_t<Metadata>;
         { T::operator()(index, generation, fields) } -> std::same_as<PackedT>;
     };
 
     template <typename T,
               typename HandleT,
               typename GenerationT,
-              typename CustomFields,
+              typename Metadata,
               typename PackedT>
     concept pointer_unpacker_t = requires(PackedT packed) {
-        custom_fields_t<CustomFields>;
-        { T::operator()(packed) } -> std::same_as<std::tuple<HandleT, GenerationT, CustomFields>>;
+        metadata_t<Metadata>;
+        { T::operator()(packed) } -> std::same_as<std::tuple<HandleT, GenerationT, Metadata>>;
     };
 
+    template <metadata_t Metadata>
+    struct pointer_storage {
+    public:
+        constexpr pointer_storage() noexcept = default;
+        constexpr explicit pointer_storage(Metadata metadata) noexcept
+            : m_metadata(std::move(metadata)) {}
+
+        FORR_NODISCARD constexpr Metadata&       metadata() noexcept { return m_metadata; }
+        FORR_NODISCARD constexpr const Metadata& metadata() const noexcept { return m_metadata; }
+
+        constexpr bool operator==(const pointer_storage&) const noexcept = default;
+
+    protected:
+        FORR_NODISCARD constexpr Metadata get_fields_or_empty() const noexcept { return m_metadata; }
+        constexpr void                    set_fields_or_ignore(Metadata metadata) noexcept { m_metadata = std::move(metadata); }
+
+    private:
+        Metadata m_metadata{};
+    };
+
+    template <>
+    struct pointer_storage<empty_metadata_t> {
+    public:
+        constexpr pointer_storage() noexcept = default;
+
+        void metadata() const = delete;
+
+        constexpr bool operator==(const pointer_storage&) const noexcept = default;
+
+    protected:
+        FORR_NODISCARD constexpr empty_metadata_t get_fields_or_empty() const noexcept { return {}; } // NOLINT(readability-convert-member-functions-to-static)
+        constexpr void                            set_fields_or_ignore(empty_metadata_t) noexcept {}  //NOLINT(readability-named-parameter)
+    };
+
+    // TODO : write more comments here
+    //
+    // note that 'Metadata' aren't used to compare pointers ( handles ) - it is just metadata
     template <typename T,
-              typename HandleT             = default_handle_t,
-              typename GenerationT         = default_generation_t,
-              typename PackedT             = default_packed_t,
-              custom_fields_t CustomFields = empty_custom_fields_t>
-    class FORR_NODISCARD pointer {
+              typename HandleT     = default_handle_t,
+              typename GenerationT = default_generation_t,
+              typename PackedT     = default_packed_t,
+              metadata_t Metadata  = empty_metadata_t>
+    class FORR_NODISCARD pointer : private pointer_storage<Metadata> {
     public:
         constexpr static PackedT PACKING_SHIFT = sizeof(GenerationT) * 8;
 
@@ -123,43 +160,45 @@ namespace fe {
 
         struct DefaultPacker {
         public:
-            FORR_NODISCARD static constexpr PackedT operator()(HandleT index, GenerationT generation, CustomFields custom_fields) noexcept {
+            FORR_NODISCARD static constexpr PackedT operator()(HandleT index, GenerationT generation, Metadata metadata) noexcept {
                 return (static_cast<PackedT>(index) << PACKING_SHIFT) | static_cast<PackedT>(generation);
             }
         };
 
         struct DefaultUnpacker {
         public:
-            FORR_NODISCARD static constexpr std::tuple<HandleT, GenerationT, CustomFields> operator()(PackedT packed) noexcept {
+            FORR_NODISCARD static constexpr std::tuple<HandleT, GenerationT, Metadata> operator()(PackedT packed) noexcept {
                 return { static_cast<HandleT>(packed >> PACKING_SHIFT),
                          static_cast<GenerationT>(packed & std::numeric_limits<GenerationT>::max()),
-                         CustomFields{} };
+                         Metadata{} };
             }
         };
 
-        using HandleType       = HandleT;
-        using GenerationType   = GenerationT;
-        using CustomFieldsType = CustomFields;
+        using HandleType     = HandleT;
+        using GenerationType = GenerationT;
+        using MetadataType   = Metadata;
+        using Storage        = pointer_storage<Metadata>;
+        using Storage::metadata;
 
     public:
-        constexpr pointer(HandleT      index,
-                          GenerationT  generation,
-                          CustomFields custom_fields) noexcept
-            requires(!std::same_as<CustomFields, empty_custom_fields_t>)
-            : m_index(index), m_generation(generation), m_custom_fields(std::move(custom_fields)) {}
+        constexpr pointer(HandleT     index,
+                          GenerationT generation,
+                          Metadata    metadata) noexcept
+            requires(!std::same_as<Metadata, empty_metadata_t>)
+            : m_index(index), m_generation(generation), Storage(std::move(metadata)) {}
 
         constexpr pointer(HandleT index, GenerationT generation) noexcept
             : m_index(index), m_generation(generation) {}
         ~pointer() = default;
 
         template <typename UnpackFn = DefaultUnpacker>
-            requires pointer_unpacker_t<UnpackFn, HandleT, GenerationT, CustomFields, PackedT>
+            requires pointer_unpacker_t<UnpackFn, HandleT, GenerationT, Metadata, PackedT>
         constexpr explicit pointer(PackedT packed) noexcept {
             auto unpacked = UnpackFn::operator()(packed);
 
-            m_index         = std::get<0>(unpacked);
-            m_generation    = std::get<1>(unpacked);
-            m_custom_fields = std::get<2>(unpacked);
+            m_index      = std::get<0>(unpacked);
+            m_generation = std::get<1>(unpacked);
+            this->set_fields_or_ignore(std::get<2>(unpacked));
         }
 
         constexpr pointer() noexcept                = default;
@@ -169,38 +208,27 @@ namespace fe {
         FORR_NODISCARD constexpr HandleT     index() const noexcept { return m_index; }
         FORR_NODISCARD constexpr GenerationT generation() const noexcept { return m_generation; }
 
-        FORR_NODISCARD CustomFields& custom_fields() noexcept
-            requires(!std::is_same_v<CustomFields, empty_custom_fields_t>)
-        {
-            return m_custom_fields;
-        }
-        FORR_NODISCARD constexpr const CustomFields& custom_fields() const noexcept
-            requires(!std::is_same_v<CustomFields, empty_custom_fields_t>)
-        {
-            return m_custom_fields;
-        }
+        template <typename PackFn = DefaultPacker>
+            requires pointer_packer_t<PackFn, HandleT, GenerationT, Metadata, PackedT>
+        FORR_NODISCARD constexpr PackedT packed() const noexcept { return PackFn::operator()(m_index, m_generation, this->get_fields_or_empty()); }
 
         template <typename PackFn = DefaultPacker>
-            requires pointer_packer_t<PackFn, HandleT, GenerationT, CustomFields, PackedT>
-        FORR_NODISCARD constexpr PackedT packed() const noexcept { return PackFn::operator()(m_index, m_generation, m_custom_fields); }
-
-        template <typename PackFn = DefaultPacker>
-            requires pointer_packer_t<PackFn, HandleT, GenerationT, CustomFields, PackedT>
+            requires pointer_packer_t<PackFn, HandleT, GenerationT, Metadata, PackedT>
         FORR_NODISCARD static constexpr PackedT packed(const pointer& pointer_to_pack) noexcept {
             return PackFn::operator()(pointer_to_pack.m_index,
                                       pointer_to_pack.m_generation,
-                                      pointer_to_pack.m_custom_fields);
+                                      pointer_to_pack.get_fields_or_empty());
         }
 
         template <typename UnpackFn = DefaultUnpacker>
-            requires pointer_unpacker_t<UnpackFn, HandleT, GenerationT, CustomFields, PackedT>
+            requires pointer_unpacker_t<UnpackFn, HandleT, GenerationT, Metadata, PackedT>
         FORR_NODISCARD static constexpr pointer from_packed(PackedT packed) noexcept {
             const auto unpacked = UnpackFn::operator()(packed);
 
             pointer result{};
-            result.m_index         = std::get<0>(unpacked);
-            result.m_generation    = std::get<1>(unpacked);
-            result.m_custom_fields = std::get<2>(unpacked);
+            result.m_index      = std::get<0>(unpacked);
+            result.m_generation = std::get<1>(unpacked);
+            result.set_fields_or_ignore(std::get<2>(unpacked));
 
             return result;
         }
@@ -211,10 +239,10 @@ namespace fe {
         }
 
         FORR_NODISCARD constexpr bool operator==(const pointer& other) const noexcept {
-            if constexpr (!std::is_same_v<CustomFields, empty_custom_fields_t>) {
+            if constexpr (!std::is_same_v<Metadata, empty_metadata_t>) {
                 return m_index == other.m_index &&
                        m_generation == other.m_generation &&
-                       m_custom_fields == other.m_custom_fields;
+                       static_cast<const Storage&>(*this) == static_cast<const Storage&>(other);
             }
             else {
                 return m_index == other.m_index &&
@@ -226,26 +254,25 @@ namespace fe {
         FORR_NODISCARD constexpr operator bool() const noexcept { return this->is_valid(); }
 
     private:
-        HandleT                             m_index{ std::numeric_limits<HandleT>::max() };
-        GenerationT                         m_generation{ std::numeric_limits<GenerationT>::max() };
-        FORR_NO_UNIQUE_ADDRESS CustomFields m_custom_fields{}; // TODO : check this part of code somehow
+        HandleT     m_index{ std::numeric_limits<HandleT>::max() };
+        GenerationT m_generation{ std::numeric_limits<GenerationT>::max() };
     };
 
     template <typename T,
               typename HandleT,
               typename GenerationT,
               typename PackedT,
-              typename CustomFields,
+              typename Metadata,
               typename PackFn   = pointer<T,
                                           HandleT,
                                           GenerationT,
                                           PackedT,
-                                          CustomFields>::DefaultPacker,
+                                          Metadata>::DefaultPacker,
               typename UnpackFn = pointer<T,
                                           HandleT,
                                           GenerationT,
                                           PackedT,
-                                          CustomFields>::DefaultUnpacker>
+                                          Metadata>::DefaultUnpacker>
     struct pointer_hash {
         constexpr std::size_t operator()(const pointer<T, HandleT, GenerationT, PackedT>& p) const noexcept {
             return std::hash<PackedT>{}(p.packed<PackFn>());
@@ -411,26 +438,26 @@ namespace fe {
         }
 
         FORR_NODISCARD PointerT create(const T& value)
-            requires std::is_same_v<typename PointerT::CustomFieldsType, empty_custom_fields_t>
+            requires std::is_same_v<typename PointerT::MetadataType, empty_metadata_t>
         {
             return emplace(value);
         }
 
         FORR_NODISCARD PointerT create(T&& value)
-            requires std::is_same_v<typename PointerT::CustomFieldsType, empty_custom_fields_t>
+            requires std::is_same_v<typename PointerT::MetadataType, empty_metadata_t>
         {
             return emplace(std::move(value));
         }
 
         template <typename CustomFieldArgs>
-            requires(!std::is_same_v<typename PointerT::CustomFieldsType, empty_custom_fields_t>)
-        FORR_NODISCARD PointerT create(const CustomFieldArgs& custom_fields_args, const T& value) {
-            return emplace(custom_fields_args, value);
+            requires(!std::is_same_v<typename PointerT::MetadataType, empty_metadata_t>)
+        FORR_NODISCARD PointerT create(const CustomFieldArgs& metadata_args, const T& value) {
+            return emplace(metadata_args, value);
         }
         template <typename CustomFieldArgs>
-            requires(!std::is_same_v<typename PointerT::CustomFieldsType, empty_custom_fields_t>)
-        FORR_NODISCARD PointerT create(const CustomFieldArgs& custom_fields_args, T&& value) {
-            return emplace(custom_fields_args, std::move(value));
+            requires(!std::is_same_v<typename PointerT::MetadataType, empty_metadata_t>)
+        FORR_NODISCARD PointerT create(const CustomFieldArgs& metadata_args, T&& value) {
+            return emplace(metadata_args, std::move(value));
         }
 
         FORR_NODISCARD PointerT create()
@@ -440,19 +467,19 @@ namespace fe {
         }
 
         template <typename... Args>
-            requires std::is_same_v<typename PointerT::CustomFieldsType, empty_custom_fields_t> && std::constructible_from<T, Args...>
+            requires std::is_same_v<typename PointerT::MetadataType, empty_metadata_t> && std::constructible_from<T, Args...>
         FORR_NODISCARD PointerT emplace(Args&&... args) {
             auto result = this->allocate_slot(std::forward<Args>(args)...);
             return PointerT(result.first, result.second);
         }
 
         template <typename... Args, typename CustomFieldArgs>
-            requires(!std::is_same_v<typename PointerT::CustomFieldsType, empty_custom_fields_t> && std::constructible_from<T, Args...>)
-        FORR_NODISCARD PointerT emplace(const CustomFieldArgs& custom_fields_args, Args&&... args) {
+            requires(!std::is_same_v<typename PointerT::MetadataType, empty_metadata_t> && std::constructible_from<T, Args...>)
+        FORR_NODISCARD PointerT emplace(const CustomFieldArgs& metadata_args, Args&&... args) {
             auto result = this->allocate_slot(std::forward<Args>(args)...);
             // if you're getting an error here and it's written "Cannot convert something...", then you most likely
-            // forgot to pass your custom fields arguments
-            return PointerT(result.first, result.second, PointerT::CustomFieldsType::operator()(custom_fields_args));
+            // forgot to pass your metadata arguments
+            return PointerT(result.first, result.second, PointerT::MetadataType::operator()(metadata_args));
         }
 
         void destroy(PointerT handle) {
@@ -765,9 +792,9 @@ namespace fe {
 } // namespace fe
 
 namespace std {
-    template <typename T, typename HandleT, typename GenerationT, typename PackedT, typename CustomFields>
-    struct hash<fe::pointer<T, HandleT, GenerationT, PackedT, CustomFields>> {
-        constexpr std::size_t operator()(const fe::pointer<T, HandleT, GenerationT, PackedT, CustomFields>& p) const noexcept {
+    template <typename T, typename HandleT, typename GenerationT, typename PackedT, typename Metadata>
+    struct hash<fe::pointer<T, HandleT, GenerationT, PackedT, Metadata>> {
+        constexpr std::size_t operator()(const fe::pointer<T, HandleT, GenerationT, PackedT, Metadata>& p) const noexcept {
             return std::hash<PackedT>{}(p.packed());
         }
     };

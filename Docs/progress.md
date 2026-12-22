@@ -1,5 +1,15 @@
 ﻿# Forr-Engine Devlog
 
+## 22.12.2026
+### Goal
+    remove 'fe::Application'
+
+### Done
+    'FORR_NO_UNIQUE_ADDRESS' fixed. 'fe::pointer' now weighs 8 bytes ( empty custom fields bug fixed ). custom fields --> medatada ( 'fe::pointer<>::CustomFields' --> 'fe::pointer<>::Metadata' )
+
+### Problem
+    -
+
 ## 21.12.2026
 ### Goal
     provide relationship logic in general and especially in the 'fe::TransformSystem'
