@@ -741,7 +741,7 @@ fe::SlangParser::specialize(const std::vector<shader::SpecializationArgument>& s
 
     // check if Slang and Unified match each other
     if (slang_specialization_parameters_count != specialization_arguments.size()) {
-        fe::logging::error("Failed to specialize global parameters. Slang specialization parameters count was %i, while there was %i argument(s)",
+        fe::logging::error("Failed to specialize global parameters. Slang specialization parameters count was %i, while you passed %i argument(s)",
                            slang_specialization_parameters_count,
                            specialization_arguments.size());
         return std::unexpected{ ShaderSpecializationErrors::WRONG_NUMBER_OF_SPECIALIZATION_PARAMETERS };

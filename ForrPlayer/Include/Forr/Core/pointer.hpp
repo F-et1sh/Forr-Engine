@@ -145,7 +145,7 @@ namespace fe {
 
     // TODO : write more comments here
     //
-    // note that 'Metadata' aren't used to compare pointers ( handles ) - it is just metadata
+    // note that 'Metadata' isn't used to compare pointers ( handles ) - it is just metadata
     template <typename T,
               typename HandleT     = default_handle_t,
               typename GenerationT = default_generation_t,
