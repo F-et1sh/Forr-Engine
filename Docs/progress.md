@@ -1,5 +1,16 @@
 ﻿# Forr-Engine Devlog
 
+## 23.12.2026
+### Goal
+    remove 'fe::Application'
+    remove bindless from OpenGL and use texture arrays ( for both backends )
+
+### Done
+    submodules reloaded, an access violation bug in Moss-And-Stone has solved, but textures are not rendered
+
+### Problem
+    driver problems, Cross-API compatibility, OpenGL bindless textures, I hate people who develop drivers in general, and the Khronos Group in particular
+
 ## 22.12.2026
 ### Goal
     remove 'fe::Application'
