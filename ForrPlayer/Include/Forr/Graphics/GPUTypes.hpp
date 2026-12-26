@@ -281,6 +281,7 @@ namespace fe {
         enum class TextureBindlessHandleGettingErrors : uint8_t {
             GRAPHICS_TEXTURE_HANDLE_WAS_INVALID,
             GRAPHICS_TEXTURE_WAS_NULLPTR,
+            BACKEND_DOESNT_SUPPORT_BINDLESS_TEXTURES,
             // TODO : thinking about adding 'bindless handle was null'
         };
 

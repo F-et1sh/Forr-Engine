@@ -25,7 +25,6 @@ namespace fe {
 
     struct OpenGLTexture {
         fe::gl::Texture texture{};
-        GLuint64        resident_id{};
 
         OpenGLTexture() = default;
 
@@ -37,7 +36,7 @@ namespace fe {
         fe::gl::Buffer buffer{};
 
         OpenGLBuffer() = default;
-        
+
         FORR_RESOURCE_BODY(OpenGLBuffer)
     };
 

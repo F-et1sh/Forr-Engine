@@ -26,13 +26,6 @@ fe::RendererOpenGL::RendererOpenGL(const RendererDesc& desc,
     m_GLFWwindow = (GLFWwindow*) m_PrimaryWindow.get().getNativeHandle();
 
     glfwMakeContextCurrent(m_GLFWwindow);
-    
-    // TODO : move all of this chekings to other layer
-    int is_bindless_supported = glfwExtensionSupported("GL_ARB_bindless_texture");
-    if (!is_bindless_supported) {
-        fe::logging::fatal("Your version of OpenGL does not support bindless rendering. Please, use Vulkan as the graphics backend");
-        return;
-    }
 
     glfwSwapInterval(desc.primary_window_desc.vsync); // set vsync ( only after calling glfwMakeContextCurrent )
 
@@ -46,6 +39,17 @@ fe::RendererOpenGL::RendererOpenGL(const RendererDesc& desc,
 
 fe::RendererOpenGL::~RendererOpenGL() {
     glFinish();
+}
+
+void fe::RendererOpenGL::BindTexture(graphics::TextureHandle texture_gpu_handle, uint32_t slot) {
+    if (!texture_gpu_handle.is_valid()) {
+        return;
+    }
+    const auto* opengl_texture = m_Textures.get(texture_gpu_handle);
+    if (!opengl_texture) {
+        return;
+    }
+    glBindTexture(GL_TEXTURE_2D, opengl_texture->texture);
 }
 
 fe::RenderGraphBindings fe::RendererOpenGL::CreateRenderGraphResources(const RenderGraphCompileResult& compile_result) {
@@ -323,16 +327,8 @@ void fe::RendererOpenGL::EndFrame(const render_graph::CommandList& render_comman
 }
 
 std::expected<fe::graphics::TextureBindlessHandle, fe::graphics::TextureBindlessHandleGettingErrors>
-fe::RendererOpenGL::GetTextureBindlessHandle(graphics::TextureHandle texture_handle) const {
-    if (!texture_handle.is_valid()) {
-        return std::unexpected{ graphics::TextureBindlessHandleGettingErrors::GRAPHICS_TEXTURE_HANDLE_WAS_INVALID };
-    }
-    const auto* opengl_texture = m_Textures.get(texture_handle);
-    if (!opengl_texture) {
-        return std::unexpected{ graphics::TextureBindlessHandleGettingErrors::GRAPHICS_TEXTURE_WAS_NULLPTR };
-    }
-
-    return opengl_texture->resident_id;
+fe::RendererOpenGL::GetTextureBindlessHandle(graphics::TextureHandle texture_gpu_handle) const {
+    return { std::unexpected{ graphics::TextureBindlessHandleGettingErrors::BACKEND_DOESNT_SUPPORT_BINDLESS_TEXTURES } };
 }
 
 void fe::RendererOpenGL::InitializeGPUResources() {
@@ -505,13 +501,7 @@ fe::graphics::TextureHandle fe::RendererOpenGL::createRenderGraphImage(const ren
     glBindTexture(target, 0);
 
     OpenGLTexture opengl_texture{};
-
-    opengl_texture.resident_id = glGetTextureHandleARB(opengl_texture_raw);
     opengl_texture.texture.attach(opengl_texture_raw);
-
-    fe::logging::debug("Render Graph Image : %s\nFormat : %i",
-                       std::to_string(opengl_texture.resident_id).c_str(),
-                       size_t(image_desc.format)); // TODO : remove
 
     return m_Textures.create(std::move(opengl_texture));
 }
@@ -633,19 +623,6 @@ fe::graphics::TextureHandle fe::RendererOpenGL::createTexture(const resource::Te
 
     OpenGLTexture opengl_texture{};
 
-    opengl_texture.resident_id = glGetTextureHandleARB(texture_id_raw);
-    if (opengl_texture.resident_id == 0) { // TODO : provide errors handling
-        glDeleteTextures(1, &texture_id_raw);
-        return {};
-    }
-    glMakeTextureHandleResidentARB(opengl_texture.resident_id); // make resident
-    if (glGetError() != GL_NO_ERROR) {                          // TODO : provide errors handling
-        glDeleteTextures(1, &texture_id_raw);
-        return {};
-    }
-
-    fe::logging::debug(std::to_string(opengl_texture.resident_id).c_str()); // TODO : remove
-
     opengl_texture.texture.attach(texture_id_raw);
 
     return m_Textures.create(std::move(opengl_texture));
@@ -710,12 +687,12 @@ void fe::RendererOpenGL::handleCommand(const render_graph::ImageBarrier& command
         return;
     }
 
-    uint64_t resident_id = opengl_texture->resident_id;
+    uint64_t texture_handle = opengl_texture->texture;
 
     if (command.new_state == ResourceState::SHADER_READ_ONLY) {
-        if (!glIsTextureHandleResidentARB(resident_id)) {
-            glMakeTextureHandleResidentARB(resident_id);
-        }
+        //if (!glIsTextureHandleResidentARB(resident_id)) {
+        //    glMakeTextureHandleResidentARB(resident_id);
+        //}
 
         if (command.old_state == ResourceState::UNORDERED_ACCESS) {
             glMemoryBarrier(GL_SHADER_IMAGE_ACCESS_BARRIER_BIT);
@@ -724,9 +701,9 @@ void fe::RendererOpenGL::handleCommand(const render_graph::ImageBarrier& command
     else if (command.new_state == ResourceState::RENDER_TARGET ||
              command.new_state == ResourceState::DEPTH_READ) {
 
-        if (glIsTextureHandleResidentARB(resident_id)) {
-            glMakeTextureHandleNonResidentARB(resident_id);
-        }
+        //if (glIsTextureHandleResidentARB(resident_id)) {
+        //    glMakeTextureHandleNonResidentARB(resident_id);
+        //}
     }
     else if (command.old_state == ResourceState::RENDER_TARGET &&
              command.new_state == ResourceState::UNORDERED_ACCESS) {

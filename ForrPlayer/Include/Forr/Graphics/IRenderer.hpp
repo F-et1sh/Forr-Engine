@@ -75,6 +75,9 @@ namespace fe {
                                                                 WindowHandle        primary_window_handle,
                                                                 ResourceManager&    resource_manager);
 
+        // temp
+        virtual void BindTexture(graphics::TextureHandle texture_gpu_handle, uint32_t slot) = 0;
+
         FORR_NODISCARD virtual RenderGraphBindings CreateRenderGraphResources(const RenderGraphCompileResult& compile_result) = 0;
 
         FORR_NODISCARD static std::expected<graphics::ParameterDesc, graphics::ParameterSpecializationErrors>
@@ -100,7 +103,7 @@ namespace fe {
         virtual void                                                                                     DestroyPipeline(graphics::PipelineHandle pipeline_id)       = 0;
 
         FORR_NODISCARD virtual std::expected<graphics::TextureBindlessHandle, graphics::TextureBindlessHandleGettingErrors>
-        GetTextureBindlessHandle(graphics::TextureHandle texture_handle) const = 0;
+        GetTextureBindlessHandle(graphics::TextureHandle texture_gpu_handle) const = 0;
 
         virtual void BeginFrame()                                                   = 0;
         virtual void EndFrame(const render_graph::CommandList& render_command_list) = 0;
