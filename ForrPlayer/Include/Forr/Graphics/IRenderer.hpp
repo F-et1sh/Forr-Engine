@@ -75,9 +75,6 @@ namespace fe {
                                                                 WindowHandle        primary_window_handle,
                                                                 ResourceManager&    resource_manager);
 
-        // temp
-        virtual void BindTexture(graphics::TextureHandle texture_gpu_handle, uint32_t slot) = 0;
-
         FORR_NODISCARD virtual RenderGraphBindings CreateRenderGraphResources(const RenderGraphCompileResult& compile_result) = 0;
 
         FORR_NODISCARD static std::expected<graphics::ParameterDesc, graphics::ParameterSpecializationErrors>

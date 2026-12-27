@@ -1,5 +1,17 @@
 ﻿# Forr-Engine Devlog
 
+## 28.12.2026
+### Goal
+    provide samplers caching
+    remove bindless from OpenGL and use texture arrays ( for both backends )
+    remove 'fe::Application'
+
+### Done
+    -
+
+### Problem
+    -
+
 ## 27.12.2026
 ### Goal
     remove 'fe::Application'
@@ -7,6 +19,7 @@
 
 ### Done
     'fe::gl::Sampler' added
+    test of 'Sampler2DArray' of 16x16 textures
 
 ### Problem
     -

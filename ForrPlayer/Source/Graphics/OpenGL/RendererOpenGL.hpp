@@ -36,10 +36,9 @@ namespace fe {
                        IPlatformSystem&    platform_system,
                        WindowHandle        primary_window_handle,
                        ResourceManager&    resource_manager);
-        ~RendererOpenGL()override;
+        ~RendererOpenGL() override;
 
-        // temp
-        void BindTexture(graphics::TextureHandle texture_gpu_handle, uint32_t slot) override;
+        void Texture2DArrayTestSandbox();
 
         RenderGraphBindings CreateRenderGraphResources(const RenderGraphCompileResult& compile_result) override;
 
@@ -107,5 +106,8 @@ namespace fe {
         fe::typed_pointer_storage<OpenGLBuffer, graphics::BufferHandle>                 m_Buffers{};
         fe::typed_pointer_storage<OpenGLShaderParameterRing, graphics::ParameterHandle> m_Parameters{};
         fe::typed_pointer_storage<OpenGLPipeline, graphics::PipelineHandle>             m_Pipelines{};
+
+        // temp, testing new architecture
+        fe::gl::Texture m_Texture2DArray{};
     };
 } // namespace fe

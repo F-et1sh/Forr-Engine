@@ -13,14 +13,12 @@
 #include "Forr/PCH/pch.hpp"
 #include "RendererOpenGL.hpp"
 
-#include <numeric>
-
 fe::RendererOpenGL::RendererOpenGL(const RendererDesc& desc,
                                    IPlatformSystem&    platform_system,
                                    WindowHandle        primary_window_handle,
                                    ResourceManager&    resource_manager)
-    : m_PlatformSystem(platform_system),
-      m_ResourceManager(resource_manager),
+    : m_ResourceManager(resource_manager),
+      m_PlatformSystem(platform_system),
       m_PrimaryWindow(*m_PlatformSystem.getWindow(primary_window_handle)) {
 
     m_GLFWwindow = (GLFWwindow*) m_PrimaryWindow.get().getNativeHandle();
@@ -41,15 +39,29 @@ fe::RendererOpenGL::~RendererOpenGL() {
     glFinish();
 }
 
-void fe::RendererOpenGL::BindTexture(graphics::TextureHandle texture_gpu_handle, uint32_t slot) {
-    if (!texture_gpu_handle.is_valid()) {
-        return;
+void fe::RendererOpenGL::Texture2DArrayTestSandbox() {
+    constexpr int64_t size = 64;
+    constexpr int64_t cell = 8;
+
+    std::vector<int64_t> pixels(size * size);
+    const std::mdspan    image(pixels.data(), size, size);
+
+    const auto range = std::views::iota(0, size);
+    for (const auto [y, x] : std::views::cartesian_product(range, range)) {
+        const bool light = (x / cell + y / cell) % 2 == 0;
+        image[y, x]      = light ? 0xFFE8E8E8 : 0xFF505050;
     }
-    const auto* opengl_texture = m_Textures.get(texture_gpu_handle);
-    if (!opengl_texture) {
-        return;
-    }
-    glBindTexture(GL_TEXTURE_2D, opengl_texture->texture);
+
+    GLuint opengl_texture_array_id_raw{};
+    glCreateTextures(GL_TEXTURE_2D_ARRAY, 1, &opengl_texture_array_id_raw);
+    glTextureStorage3D(opengl_texture_array_id_raw, 1, GL_RGBA8, size, size, 1);
+    glTextureSubImage3D(opengl_texture_array_id_raw, 0, 0, 0, 0, size, size, 1, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+    glTextureParameteri(opengl_texture_array_id_raw, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTextureParameteri(opengl_texture_array_id_raw, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+
+    fe::gl::Texture opengl_texture_array{ opengl_texture_array_id_raw };
+
+    glBindTextureUnit(0, opengl_texture_array);
 }
 
 fe::RenderGraphBindings fe::RendererOpenGL::CreateRenderGraphResources(const RenderGraphCompileResult& compile_result) {
@@ -311,6 +323,8 @@ void fe::RendererOpenGL::BeginFrame() {
 
     m_FrameData[m_CurrentFrame].buffers_to_destroy.clear();
     m_FrameData[m_CurrentFrame].shader_programs_to_destory.clear();
+
+    glBindTextureUnit(0, m_Texture2DArray.get());
 }
 
 void fe::RendererOpenGL::EndFrame(const render_graph::CommandList& render_command_list) {
@@ -523,7 +537,17 @@ fe::graphics::BufferHandle fe::RendererOpenGL::createRenderGraphBuffer(const ren
 }
 
 fe::graphics::TextureHandle fe::RendererOpenGL::createTexture(const resource::Texture& texture) {
-    GLuint texture_id_raw{};
+    if (!m_Texture2DArray) {
+        GLuint texture_array_id_raw{};
+        glCreateTextures(GL_TEXTURE_2D_ARRAY, 1, &texture_array_id_raw);
+        glTextureStorage3D(texture_array_id_raw, 1, GL_RGBA8, 16, 16, 64);
+
+        m_Texture2DArray.attach(texture_array_id_raw);
+    }
+
+    glTextureSubImage3D(m_Texture2DArray.get(), 0, 0, 0, 0, texture.width, texture.height, 1, GL_RGBA, GL_UNSIGNED_BYTE, texture.bytes.get());
+
+    return {};
 
     int min_filter{};
     int mag_filter{};
@@ -604,30 +628,9 @@ fe::graphics::TextureHandle fe::RendererOpenGL::createTexture(const resource::Te
             data_format = GL_RGBA;
     }
     // clang-format on
-
-    glCreateTextures(GL_TEXTURE_2D, 1, &texture_id_raw);
-    glBindTexture(GL_TEXTURE_2D, texture_id_raw);
-
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, min_filter);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, mag_filter);
-
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, wrap_s);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, wrap_t);
-
-    glTexImage2D(GL_TEXTURE_2D, 0, internal_format, texture.width, texture.height, 0, data_format, GL_UNSIGNED_BYTE, texture.bytes.get());
-
-    // TODO : get mipmaps from 'texture.mip_levels'
-    glGenerateMipmap(GL_TEXTURE_2D);
-
-    glBindTexture(GL_TEXTURE_2D, 0);
-
-    OpenGLTexture opengl_texture{};
-
-    opengl_texture.texture.attach(texture_id_raw);
-
-    return m_Textures.create(std::move(opengl_texture));
 }
 
+// rewrite this to full DSA-style
 fe::graphics::MeshHandle fe::RendererOpenGL::createMesh(const resource::Model::Mesh& mesh) {
     GLuint vao{};
     GLuint vbo{};

@@ -23,45 +23,29 @@ namespace fe::shader {
     enum class DescriptorType : std::uint8_t {
         UNIFORM_BUFFER,
         STORAGE_BUFFER,
-
         SAMPLED_IMAGE,
         SAMPLER,
         COMBINED_IMAGE_SAMPLER,
         STORAGE_IMAGE,
-
         ACCELERATION_STRUCTURE,
-
         GENERIC,
-
         UNKNOWN
     };
 
     // clang-format off
     enum class ValueType : std::uint8_t {
         VOID,
-    
         BOOL,
-    
         INT32, UINT32,
-    
         INT64, UINT64,
-    
         FLOAT16, FLOAT32, FLOAT64,
-    
         INT8, UINT8, INT16, UINT16,
-    
         INT_PTR, UINT_PTR,
-    
         FLOAT2, FLOAT3, FLOAT4,
-    
         INT2, INT3, INT4,
-    
         UINT2, UINT3, UINT4,
-    
         MAT3, MAT4,
-    
         STRUCT,
-    
         UNKNOWN
     };
     // clang-format on
