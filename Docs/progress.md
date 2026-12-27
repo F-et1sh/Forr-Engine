@@ -1,5 +1,16 @@
 ﻿# Forr-Engine Devlog
 
+## 27.12.2026
+### Goal
+    remove 'fe::Application'
+    remove bindless from OpenGL and use texture arrays ( for both backends )
+
+### Done
+    'fe::gl::Sampler' added
+
+### Problem
+    -
+
 ## 26.12.2026
 ### Goal
     remove 'fe::Application'

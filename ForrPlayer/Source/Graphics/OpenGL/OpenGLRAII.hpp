@@ -90,13 +90,19 @@ namespace fe::gl {
 
     struct TextureDestroy {
         void operator()(GLuint handle) const noexcept {
-            GLuint64 resident_id = glGetTextureHandleARB(handle);
-
-            if (glIsTextureHandleResidentARB(resident_id)) {
-                glMakeTextureHandleNonResidentARB(resident_id);
-            }
+            //GLuint64 resident_id = glGetTextureHandleARB(handle);
+            //
+            //if (glIsTextureHandleResidentARB(resident_id)) {
+            //    glMakeTextureHandleNonResidentARB(resident_id);
+            //}
 
             glDeleteTextures(1, &handle);
+        }
+    };
+
+    struct SamplerDestroy {
+        void operator()(GLuint handle) const noexcept {
+            glDeleteSamplers(1, &handle);
         }
     };
 
@@ -111,5 +117,6 @@ namespace fe::gl {
     using Buffer        = Handle<BufferDestroy>;
     using Sync          = Handle<SyncDestroy, GLsync>;
     using Texture       = Handle<TextureDestroy>;
+    using Sampler       = Handle<SamplerDestroy>;
     using Framebuffer   = Handle<FramebufferDestroy>;
 } // namespace fe::gl

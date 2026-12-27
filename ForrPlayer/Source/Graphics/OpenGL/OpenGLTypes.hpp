@@ -25,8 +25,10 @@ namespace fe {
 
     struct OpenGLTexture {
         fe::gl::Texture texture{};
+        fe::gl::Sampler sampler{};
 
-        OpenGLTexture() = default;
+        OpenGLTexture()  = default;
+        ~OpenGLTexture() = default;
 
         FORR_RESOURCE_BODY(OpenGLTexture)
     };
