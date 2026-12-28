@@ -33,6 +33,9 @@ fe::RendererOpenGL::RendererOpenGL(const RendererDesc& desc,
         fe::logging::error("Failed to initialize OpenGL context");
         return;
     }
+
+    // temp
+    glClipControl(GL_LOWER_LEFT, GL_ZERO_TO_ONE);
 }
 
 fe::RendererOpenGL::~RendererOpenGL() {

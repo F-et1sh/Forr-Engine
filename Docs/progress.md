@@ -2,6 +2,7 @@
 
 ## 28.12.2026
 ### Goal
+    provide 'glVertexAttribIPointer'
     provide atlases
     provide samplers caching
     remove bindless from OpenGL and use texture arrays ( for both backends )
