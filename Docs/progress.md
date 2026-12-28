@@ -9,7 +9,7 @@
     provide the unique handles logic to 'fe::InputSystem'
 
 ### Done
-    -
+    Slang is compiled as column major by default now
 
 ### Problem
     -

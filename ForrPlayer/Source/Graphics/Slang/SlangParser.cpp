@@ -58,6 +58,7 @@ fe::SlangParser::SlangParser(std::span<const char*> full_search_paths) {
 
     session_desc.compilerOptionEntries    = compiler_option_entries.data();
     session_desc.compilerOptionEntryCount = static_cast<uint32_t>(compiler_option_entries.size());
+    session_desc.defaultMatrixLayoutMode  = SLANG_MATRIX_LAYOUT_COLUMN_MAJOR;
 
     std::string shaders_path = reinterpret_cast<const char*>(PATH.getShadersPath().generic_u8string().c_str());
 
