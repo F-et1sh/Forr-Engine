@@ -10,9 +10,10 @@
 
 ### Done
     Slang is compiled as column major by default now
+    Slang column major removed
 
 ### Problem
-    -
+    I don't know how does the matrices work; lack of sleep
 
 ## 27.12.2026
 ### Goal
