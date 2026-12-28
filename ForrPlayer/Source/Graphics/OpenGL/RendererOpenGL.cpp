@@ -538,11 +538,32 @@ fe::graphics::BufferHandle fe::RendererOpenGL::createRenderGraphBuffer(const ren
 
 fe::graphics::TextureHandle fe::RendererOpenGL::createTexture(const resource::Texture& texture) {
     if (!m_Texture2DArray) {
+        uint32_t aligned_width = std::bit_ceil(texture.width);
+        uint32_t aligned_height = std::bit_ceil(texture.height);
+
+        // TODO : rewrite this code
+
+        // width, height
+        // 00000000'00    000000'00000000'00000000'00000000'00000000'00000000'00000000
+        uint64_t hash = (uint64_t(aligned_width) << 32) | aligned_height;
+
+        auto it = m_TextureBuckets.find(hash);
+        if (it != m_TextureBuckets.end()) {
+            it->second
+        }
+
+        fe::gl::Texture texture_array{};
+
         GLuint texture_array_id_raw{};
         glCreateTextures(GL_TEXTURE_2D_ARRAY, 1, &texture_array_id_raw);
         glTextureStorage3D(texture_array_id_raw, 1, GL_RGBA8, 16, 16, 64);
 
-        m_Texture2DArray.attach(texture_array_id_raw);
+        glTextureParameteri(texture_array_id_raw, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+        glTextureParameteri(texture_array_id_raw, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+
+        texture_array.attach(texture_array_id_raw);
+
+        m_TextureBuckets.insert({ hash, std::move(texture_array) });
     }
 
     glTextureSubImage3D(m_Texture2DArray.get(), 0, 0, 0, 0, texture.width, texture.height, 1, GL_RGBA, GL_UNSIGNED_BYTE, texture.bytes.get());

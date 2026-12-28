@@ -109,5 +109,8 @@ namespace fe {
 
         // temp, testing new architecture
         fe::gl::Texture m_Texture2DArray{};
+
+        // hashed width and height --> texture 2D array
+        std::unordered_map<uint64_t, fe::gl::Texture> m_TextureBuckets{};
     };
 } // namespace fe
