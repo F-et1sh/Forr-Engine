@@ -14,6 +14,7 @@
     'instance_id' provided for OpenGL ( that 'glVertexAttribIPointer' )
     Slang now compiles GLSL for OpenGL
     'fe::emplace_if_missing' added
+    ( bug fixed ) 'fe::component::Relationship' added to the FORR_COMPONENT_LIST
 
 ### Problem
     -
