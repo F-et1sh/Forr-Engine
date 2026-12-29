@@ -54,7 +54,7 @@ namespace fe {
             return;
         }
         else if constexpr ((fe::is_tuple<Args>::value && ...)) {
-            using tuple = decltype(std::tuple_cat((std::declval<Args>(), ...)));
+            using tuple = decltype(std::tuple_cat(std::declval<Args>()...));
             detail::RegistryTupleTraits<tuple>::warm_up_registry(registry);
         }
         else {

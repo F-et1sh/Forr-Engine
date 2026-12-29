@@ -102,10 +102,6 @@ namespace fe::component {
                 ancestor                                    = ancestor_relationship_component ? ancestor_relationship_component->parent : entt::null;
             }
 
-            if (child_relationship_component.parent != entt::null) {
-                detach_child_from_parent(child, registry);
-            }
-
             const entt::entity old_first = parent_relationship_component.first_child;
             registry.patch<Relationship>(child, [parent, old_first](Relationship& child_relationship_component) {
                 child_relationship_component.parent           = parent;
@@ -123,6 +119,10 @@ namespace fe::component {
                 parent_relationship_component.first_child = child;
                 parent_relationship_component.children_count++;
             });
+
+            if (child_relationship_component.parent != entt::null) {
+                detach_child_from_parent(child, registry);
+            }
 
             registry.patch<Transform>(child);
 
