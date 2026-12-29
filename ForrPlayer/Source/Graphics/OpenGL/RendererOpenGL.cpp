@@ -413,16 +413,18 @@ GLuint fe::RendererOpenGL::createShaderProgramRaw(const shader::ProgramSources& 
 
         opengl_shader = glCreateShader(opengl_type);
 
-        glShaderBinary(1, &opengl_shader, GL_SHADER_BINARY_FORMAT_SPIR_V, source_code.data(), source_code.size());
-        glSpecializeShader(opengl_shader, "main", 0, nullptr, nullptr);
+        // code for SPIR-V importing
+
+        //glShaderBinary(1, &opengl_shader, GL_SHADER_BINARY_FORMAT_SPIR_V, source_code.data(), source_code.size());
+        //glSpecializeShader(opengl_shader, "main", 0, nullptr, nullptr);
 
         // code for GLSL importing
 
-        //const char* glsl_text_ptr = reinterpret_cast<const char*>(source_code.data());
-        //GLint       length        = static_cast<GLint>(source_code.size());
-        //glShaderSource(opengl_shader, 1, &glsl_text_ptr, &length);
-
-        //glCompileShader(opengl_shader);
+        const char* glsl_text_ptr = reinterpret_cast<const char*>(source_code.data());
+        GLint       length        = static_cast<GLint>(source_code.size());
+        glShaderSource(opengl_shader, 1, &glsl_text_ptr, &length);
+        
+        glCompileShader(opengl_shader);
 
         int result = 0;
         glGetShaderiv(opengl_shader, GL_COMPILE_STATUS, &result);
@@ -541,19 +543,10 @@ fe::graphics::BufferHandle fe::RendererOpenGL::createRenderGraphBuffer(const ren
 
 fe::graphics::TextureHandle fe::RendererOpenGL::createTexture(const resource::Texture& texture) {
     if (!m_Texture2DArray) {
-        uint32_t aligned_width = std::bit_ceil(texture.width);
+        uint32_t aligned_width  = std::bit_ceil(texture.width);
         uint32_t aligned_height = std::bit_ceil(texture.height);
 
         // TODO : rewrite this code
-
-        // width, height
-        // 00000000'00    000000'00000000'00000000'00000000'00000000'00000000'00000000
-        uint64_t hash = (uint64_t(aligned_width) << 32) | aligned_height;
-
-        auto it = m_TextureBuckets.find(hash);
-        if (it != m_TextureBuckets.end()) {
-            it->second
-        }
 
         fe::gl::Texture texture_array{};
 
@@ -565,8 +558,6 @@ fe::graphics::TextureHandle fe::RendererOpenGL::createTexture(const resource::Te
         glTextureParameteri(texture_array_id_raw, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
 
         texture_array.attach(texture_array_id_raw);
-
-        m_TextureBuckets.insert({ hash, std::move(texture_array) });
     }
 
     glTextureSubImage3D(m_Texture2DArray.get(), 0, 0, 0, 0, texture.width, texture.height, 1, GL_RGBA, GL_UNSIGNED_BYTE, texture.bytes.get());
@@ -654,49 +645,66 @@ fe::graphics::TextureHandle fe::RendererOpenGL::createTexture(const resource::Te
     // clang-format on
 }
 
-// rewrite this to full DSA-style
+GLuint instance_id_vbo{};
+
+// rewrite this to full non-DSA style
 fe::graphics::MeshHandle fe::RendererOpenGL::createMesh(const resource::Model::Mesh& mesh) {
+    if (!instance_id_vbo) {
+        constexpr uint32_t    MAX_INSTANCES = 65536;
+        std::vector<uint32_t> instance_indices(MAX_INSTANCES);
+        std::iota(instance_indices.begin(), instance_indices.end(), 0u);
+
+        glCreateBuffers(1, &instance_id_vbo);
+        glNamedBufferStorage(instance_id_vbo,
+                             instance_indices.size() * sizeof(uint32_t),
+                             instance_indices.data(),
+                             0);
+    }
+
     GLuint vao{};
     GLuint vbo{};
     GLuint ebo{};
 
     glCreateVertexArrays(1, &vao);
-    glBindVertexArray(vao);
-
     glCreateBuffers(1, &vbo);
-    glBindBuffer(GL_ARRAY_BUFFER, vbo);
-
-    constexpr GLsizei stride = sizeof(Vertex);
-
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, stride, (void*) offsetof(Vertex, position));
-    glEnableVertexAttribArray(0);
-
-    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, stride, (void*) offsetof(Vertex, normal));
-    glEnableVertexAttribArray(1);
-
-    glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, stride, (void*) offsetof(Vertex, texture_coord));
-    glEnableVertexAttribArray(2);
-
     glCreateBuffers(1, &ebo);
-    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ebo);
+
+    glNamedBufferStorage(vbo, mesh.vertices.size() * sizeof(Vertex), mesh.vertices.data(), 0);
+    glNamedBufferStorage(ebo, mesh.indices.size() * sizeof(GLuint), mesh.indices.data(), 0);
+    
+    constexpr GLuint VERTEX_BINDING_INDEX   = 0;
+    constexpr GLuint INSTANCE_BINDING_INDEX = 1;
+
+    glVertexArrayVertexBuffer(vao, VERTEX_BINDING_INDEX, vbo, 0, sizeof(Vertex));
+    glVertexArrayVertexBuffer(vao, INSTANCE_BINDING_INDEX, instance_id_vbo, 0, sizeof(uint32_t));
+    glVertexArrayBindingDivisor(vao, INSTANCE_BINDING_INDEX, 1);
+    glVertexArrayElementBuffer(vao, ebo);
+
+    glEnableVertexArrayAttrib(vao, 0);
+    glVertexArrayAttribFormat(vao, 0, 3, GL_FLOAT, GL_FALSE, offsetof(Vertex, position));
+    glVertexArrayAttribBinding(vao, 0, VERTEX_BINDING_INDEX);
+
+    glEnableVertexArrayAttrib(vao, 1);
+    glVertexArrayAttribFormat(vao, 1, 3, GL_FLOAT, GL_FALSE, offsetof(Vertex, normal));
+    glVertexArrayAttribBinding(vao, 1, VERTEX_BINDING_INDEX);
+
+    glEnableVertexArrayAttrib(vao, 2);
+    glVertexArrayAttribFormat(vao, 2, 2, GL_FLOAT, GL_FALSE, offsetof(Vertex, texture_coord));
+    glVertexArrayAttribBinding(vao, 2, VERTEX_BINDING_INDEX);
+
+    constexpr GLuint INSTANCE_ID_LOCATION = 4;
+    glEnableVertexArrayAttrib(vao, INSTANCE_ID_LOCATION);
+    glVertexArrayAttribIFormat(vao, INSTANCE_ID_LOCATION, 1, GL_UNSIGNED_INT, 0);
+    glVertexArrayAttribBinding(vao, INSTANCE_ID_LOCATION, INSTANCE_BINDING_INDEX);
 
     OpenGLMesh opengl_mesh{};
-
     opengl_mesh.primitives.reserve(mesh.primitives.size());
 
     for (const auto& primitive : mesh.primitives) {
-        auto& opengl_primitive = opengl_mesh.primitives.emplace_back();
-
+        auto& opengl_primitive        = opengl_mesh.primitives.emplace_back();
         opengl_primitive.index_count  = primitive.index_count;
         opengl_primitive.index_offset = primitive.index_offset;
     }
-
-    glBufferData(GL_ARRAY_BUFFER, mesh.vertices.size() * sizeof(Vertex), mesh.vertices.data(), GL_STATIC_DRAW);
-    glBufferData(GL_ELEMENT_ARRAY_BUFFER, mesh.indices.size() * sizeof(GLuint), mesh.indices.data(), GL_STATIC_DRAW);
-
-    glBindBuffer(GL_ARRAY_BUFFER, 0);
-    glBindVertexArray(0);
-    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
 
     opengl_mesh.vao.attach(vao);
     opengl_mesh.vbo.attach(vbo);

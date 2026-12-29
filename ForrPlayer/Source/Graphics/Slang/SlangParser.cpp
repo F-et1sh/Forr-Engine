@@ -39,9 +39,9 @@ fe::SlangParser::SlangParser(std::span<const char*> full_search_paths) {
     slang::SessionDesc session_desc{};
     slang::TargetDesc  target_desc{};
 
-    target_desc.format  = SLANG_SPIRV;
-    target_desc.profile = getGlobalSession()->findProfile("spirv_1_5");
-    target_desc.flags   = SLANG_TARGET_FLAG_GENERATE_SPIRV_DIRECTLY;
+    target_desc.format  = SLANG_GLSL; // SLANG_SPIRV;
+    target_desc.profile = getGlobalSession()->findProfile("glsl_450" /*"spirv_1_5"*/);
+    target_desc.flags   = 0; //SLANG_TARGET_FLAG_GENERATE_SPIRV_DIRECTLY;
 
     target_desc.flags |= SLANG_TARGET_FLAG_GENERATE_WHOLE_PROGRAM;
 

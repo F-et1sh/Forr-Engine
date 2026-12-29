@@ -1,5 +1,22 @@
 ﻿# Forr-Engine Devlog
 
+## 29.12.2026
+### Goal
+    provide 'glVertexAttribIPointer'
+    provide atlases
+    provide samplers caching
+    remove bindless from OpenGL and use texture arrays ( for both backends )
+    remove 'fe::Application'
+    provide the unique handles logic to 'fe::InputSystem'
+
+### Done
+    bugs in 'fe::TextureImporter' fixed
+    'instance_id' provided for OpenGL ( that 'glVertexAttribIPointer' )
+    Slang now compiles GLSL for OpenGL
+
+### Problem
+    -
+
 ## 28.12.2026
 ### Goal
     provide 'glVertexAttribIPointer'
