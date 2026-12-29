@@ -548,8 +548,6 @@ fe::graphics::TextureHandle fe::RendererOpenGL::createTexture(const resource::Te
 
         // TODO : rewrite this code
 
-        fe::gl::Texture texture_array{};
-
         GLuint texture_array_id_raw{};
         glCreateTextures(GL_TEXTURE_2D_ARRAY, 1, &texture_array_id_raw);
         glTextureStorage3D(texture_array_id_raw, 1, GL_RGBA8, 16, 16, 64);
@@ -557,7 +555,7 @@ fe::graphics::TextureHandle fe::RendererOpenGL::createTexture(const resource::Te
         glTextureParameteri(texture_array_id_raw, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
         glTextureParameteri(texture_array_id_raw, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
 
-        texture_array.attach(texture_array_id_raw);
+        m_Texture2DArray.attach(texture_array_id_raw);
     }
 
     glTextureSubImage3D(m_Texture2DArray.get(), 0, 0, 0, 0, texture.width, texture.height, 1, GL_RGBA, GL_UNSIGNED_BYTE, texture.bytes.get());
