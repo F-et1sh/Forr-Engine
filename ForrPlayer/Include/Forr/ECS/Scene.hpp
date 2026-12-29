@@ -480,6 +480,13 @@ namespace fe {
         std::reference_wrapper<entt::registry> m_registry;
     };
 
+    template <typename Component>
+    void emplace_if_missing(entt::registry& registry, entt::entity entity) {
+        if (!registry.all_of<Component>(entity)) {
+            registry.emplace<Component>(entity);
+        }
+    }
+
     // @brief adds the entity's index to this 'dirty_storage',
     //        if any of the components from the template has been created via 'emplace_or_replace()'
     //        or 'emplace()' from 'entt::registry' or 'fe::ReactiveRegistry'
@@ -531,9 +538,9 @@ namespace fe {
         (storage.registry().on_destroy<Components>().disconnect(&storage), ...);
     }
 
-    // @brief emplaces or replaces the 'RelatedComponent', if the 'MainComponent' has been constructed
+    // @brief emplaces if missing the 'RelatedComponent', if the 'MainComponent' has been constructed
     //
-    // @tparam RelatedComponent component, which is going to be emplaced or replaced, if the 'MainComponent' has constructed
+    // @tparam RelatedComponent component, which is going to be emplaced if missing, if the 'MainComponent' has constructed
     // @tparam MainComponent component, the 'RelatedComponent' related to
     //
     // @param registry the registry there is rule is going to work
@@ -542,10 +549,10 @@ namespace fe {
     template <typename RelatedComponent, typename MainComponent>
     void emplace_on_construct_of(entt::registry& registry, bool enable = true) noexcept {
         if (enable) {
-            registry.on_construct<MainComponent>().template connect<&entt::registry::emplace_or_replace<RelatedComponent>>();
+            registry.on_construct<MainComponent>().template connect<&fe::emplace_if_missing<RelatedComponent>>();
         }
         else {
-            registry.on_construct<MainComponent>().template disconnect<&entt::registry::emplace_or_replace<RelatedComponent>>();
+            registry.on_construct<MainComponent>().template disconnect<&fe::emplace_if_missing<RelatedComponent>>();
         }
     }
 
