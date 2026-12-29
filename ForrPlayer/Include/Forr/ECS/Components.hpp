@@ -263,6 +263,7 @@ namespace fe::component {
     X(LocalToWorld)             \
     X(Camera)                   \
     X(ViewProjection)           \
+    X(Relationship)             \
     X(Light)                    \
     X(Model)
 
