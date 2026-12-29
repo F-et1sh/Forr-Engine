@@ -13,26 +13,17 @@
 #include "Forr/PCH/pch.hpp"
 #include "RendererOpenGL.hpp"
 
-#include <numeric>
-
 fe::RendererOpenGL::RendererOpenGL(const RendererDesc& desc,
                                    IPlatformSystem&    platform_system,
                                    WindowHandle        primary_window_handle,
                                    ResourceManager&    resource_manager)
-    : m_PlatformSystem(platform_system),
-      m_ResourceManager(resource_manager),
+    : m_ResourceManager(resource_manager),
+      m_PlatformSystem(platform_system),
       m_PrimaryWindow(*m_PlatformSystem.getWindow(primary_window_handle)) {
 
     m_GLFWwindow = (GLFWwindow*) m_PrimaryWindow.get().getNativeHandle();
 
     glfwMakeContextCurrent(m_GLFWwindow);
-    
-    // TODO : move all of this chekings to other layer
-    int is_bindless_supported = glfwExtensionSupported("GL_ARB_bindless_texture");
-    if (!is_bindless_supported) {
-        fe::logging::fatal("Your version of OpenGL does not support bindless rendering. Please, use Vulkan as the graphics backend");
-        return;
-    }
 
     glfwSwapInterval(desc.primary_window_desc.vsync); // set vsync ( only after calling glfwMakeContextCurrent )
 
@@ -42,10 +33,38 @@ fe::RendererOpenGL::RendererOpenGL(const RendererDesc& desc,
         fe::logging::error("Failed to initialize OpenGL context");
         return;
     }
+
+    // temp
+    glClipControl(GL_LOWER_LEFT, GL_ZERO_TO_ONE);
 }
 
 fe::RendererOpenGL::~RendererOpenGL() {
     glFinish();
+}
+
+void fe::RendererOpenGL::Texture2DArrayTestSandbox() {
+    constexpr int64_t size = 64;
+    constexpr int64_t cell = 8;
+
+    std::vector<int64_t> pixels(size * size);
+    const std::mdspan    image(pixels.data(), size, size);
+
+    const auto range = std::views::iota(0, size);
+    for (const auto [y, x] : std::views::cartesian_product(range, range)) {
+        const bool light = (x / cell + y / cell) % 2 == 0;
+        image[y, x]      = light ? 0xFFE8E8E8 : 0xFF505050;
+    }
+
+    GLuint opengl_texture_array_id_raw{};
+    glCreateTextures(GL_TEXTURE_2D_ARRAY, 1, &opengl_texture_array_id_raw);
+    glTextureStorage3D(opengl_texture_array_id_raw, 1, GL_RGBA8, size, size, 1);
+    glTextureSubImage3D(opengl_texture_array_id_raw, 0, 0, 0, 0, size, size, 1, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+    glTextureParameteri(opengl_texture_array_id_raw, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTextureParameteri(opengl_texture_array_id_raw, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+
+    fe::gl::Texture opengl_texture_array{ opengl_texture_array_id_raw };
+
+    glBindTextureUnit(0, opengl_texture_array);
 }
 
 fe::RenderGraphBindings fe::RendererOpenGL::CreateRenderGraphResources(const RenderGraphCompileResult& compile_result) {
@@ -307,6 +326,8 @@ void fe::RendererOpenGL::BeginFrame() {
 
     m_FrameData[m_CurrentFrame].buffers_to_destroy.clear();
     m_FrameData[m_CurrentFrame].shader_programs_to_destory.clear();
+
+    glBindTextureUnit(0, m_Texture2DArray.get());
 }
 
 void fe::RendererOpenGL::EndFrame(const render_graph::CommandList& render_command_list) {
@@ -323,16 +344,8 @@ void fe::RendererOpenGL::EndFrame(const render_graph::CommandList& render_comman
 }
 
 std::expected<fe::graphics::TextureBindlessHandle, fe::graphics::TextureBindlessHandleGettingErrors>
-fe::RendererOpenGL::GetTextureBindlessHandle(graphics::TextureHandle texture_handle) const {
-    if (!texture_handle.is_valid()) {
-        return std::unexpected{ graphics::TextureBindlessHandleGettingErrors::GRAPHICS_TEXTURE_HANDLE_WAS_INVALID };
-    }
-    const auto* opengl_texture = m_Textures.get(texture_handle);
-    if (!opengl_texture) {
-        return std::unexpected{ graphics::TextureBindlessHandleGettingErrors::GRAPHICS_TEXTURE_WAS_NULLPTR };
-    }
-
-    return opengl_texture->resident_id;
+fe::RendererOpenGL::GetTextureBindlessHandle(graphics::TextureHandle texture_gpu_handle) const {
+    return { std::unexpected{ graphics::TextureBindlessHandleGettingErrors::BACKEND_DOESNT_SUPPORT_BINDLESS_TEXTURES } };
 }
 
 void fe::RendererOpenGL::InitializeGPUResources() {
@@ -400,16 +413,18 @@ GLuint fe::RendererOpenGL::createShaderProgramRaw(const shader::ProgramSources& 
 
         opengl_shader = glCreateShader(opengl_type);
 
-        glShaderBinary(1, &opengl_shader, GL_SHADER_BINARY_FORMAT_SPIR_V, source_code.data(), source_code.size());
-        glSpecializeShader(opengl_shader, "main", 0, nullptr, nullptr);
+        // code for SPIR-V importing
+
+        //glShaderBinary(1, &opengl_shader, GL_SHADER_BINARY_FORMAT_SPIR_V, source_code.data(), source_code.size());
+        //glSpecializeShader(opengl_shader, "main", 0, nullptr, nullptr);
 
         // code for GLSL importing
 
-        //const char* glsl_text_ptr = reinterpret_cast<const char*>(source_code.data());
-        //GLint       length        = static_cast<GLint>(source_code.size());
-        //glShaderSource(opengl_shader, 1, &glsl_text_ptr, &length);
-
-        //glCompileShader(opengl_shader);
+        const char* glsl_text_ptr = reinterpret_cast<const char*>(source_code.data());
+        GLint       length        = static_cast<GLint>(source_code.size());
+        glShaderSource(opengl_shader, 1, &glsl_text_ptr, &length);
+        
+        glCompileShader(opengl_shader);
 
         int result = 0;
         glGetShaderiv(opengl_shader, GL_COMPILE_STATUS, &result);
@@ -505,13 +520,7 @@ fe::graphics::TextureHandle fe::RendererOpenGL::createRenderGraphImage(const ren
     glBindTexture(target, 0);
 
     OpenGLTexture opengl_texture{};
-
-    opengl_texture.resident_id = glGetTextureHandleARB(opengl_texture_raw);
     opengl_texture.texture.attach(opengl_texture_raw);
-
-    fe::logging::debug("Render Graph Image : %s\nFormat : %i",
-                       std::to_string(opengl_texture.resident_id).c_str(),
-                       size_t(image_desc.format)); // TODO : remove
 
     return m_Textures.create(std::move(opengl_texture));
 }
@@ -533,7 +542,25 @@ fe::graphics::BufferHandle fe::RendererOpenGL::createRenderGraphBuffer(const ren
 }
 
 fe::graphics::TextureHandle fe::RendererOpenGL::createTexture(const resource::Texture& texture) {
-    GLuint texture_id_raw{};
+    if (!m_Texture2DArray) {
+        uint32_t aligned_width  = std::bit_ceil(texture.width);
+        uint32_t aligned_height = std::bit_ceil(texture.height);
+
+        // TODO : rewrite this code
+
+        GLuint texture_array_id_raw{};
+        glCreateTextures(GL_TEXTURE_2D_ARRAY, 1, &texture_array_id_raw);
+        glTextureStorage3D(texture_array_id_raw, 1, GL_RGBA8, 16, 16, 64);
+
+        glTextureParameteri(texture_array_id_raw, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+        glTextureParameteri(texture_array_id_raw, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+
+        m_Texture2DArray.attach(texture_array_id_raw);
+    }
+
+    glTextureSubImage3D(m_Texture2DArray.get(), 0, 0, 0, 0, texture.width, texture.height, 1, GL_RGBA, GL_UNSIGNED_BYTE, texture.bytes.get());
+
+    return {};
 
     int min_filter{};
     int mag_filter{};
@@ -614,85 +641,68 @@ fe::graphics::TextureHandle fe::RendererOpenGL::createTexture(const resource::Te
             data_format = GL_RGBA;
     }
     // clang-format on
-
-    glCreateTextures(GL_TEXTURE_2D, 1, &texture_id_raw);
-    glBindTexture(GL_TEXTURE_2D, texture_id_raw);
-
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, min_filter);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, mag_filter);
-
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, wrap_s);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, wrap_t);
-
-    glTexImage2D(GL_TEXTURE_2D, 0, internal_format, texture.width, texture.height, 0, data_format, GL_UNSIGNED_BYTE, texture.bytes.get());
-
-    // TODO : get mipmaps from 'texture.mip_levels'
-    glGenerateMipmap(GL_TEXTURE_2D);
-
-    glBindTexture(GL_TEXTURE_2D, 0);
-
-    OpenGLTexture opengl_texture{};
-
-    opengl_texture.resident_id = glGetTextureHandleARB(texture_id_raw);
-    if (opengl_texture.resident_id == 0) { // TODO : provide errors handling
-        glDeleteTextures(1, &texture_id_raw);
-        return {};
-    }
-    glMakeTextureHandleResidentARB(opengl_texture.resident_id); // make resident
-    if (glGetError() != GL_NO_ERROR) {                          // TODO : provide errors handling
-        glDeleteTextures(1, &texture_id_raw);
-        return {};
-    }
-
-    fe::logging::debug(std::to_string(opengl_texture.resident_id).c_str()); // TODO : remove
-
-    opengl_texture.texture.attach(texture_id_raw);
-
-    return m_Textures.create(std::move(opengl_texture));
 }
 
+GLuint instance_id_vbo{};
+
+// rewrite this to full non-DSA style
 fe::graphics::MeshHandle fe::RendererOpenGL::createMesh(const resource::Model::Mesh& mesh) {
+    if (!instance_id_vbo) {
+        constexpr uint32_t    MAX_INSTANCES = 65536;
+        std::vector<uint32_t> instance_indices(MAX_INSTANCES);
+        std::iota(instance_indices.begin(), instance_indices.end(), 0u);
+
+        glCreateBuffers(1, &instance_id_vbo);
+        glNamedBufferStorage(instance_id_vbo,
+                             instance_indices.size() * sizeof(uint32_t),
+                             instance_indices.data(),
+                             0);
+    }
+
     GLuint vao{};
     GLuint vbo{};
     GLuint ebo{};
 
     glCreateVertexArrays(1, &vao);
-    glBindVertexArray(vao);
-
     glCreateBuffers(1, &vbo);
-    glBindBuffer(GL_ARRAY_BUFFER, vbo);
-
-    constexpr GLsizei stride = sizeof(Vertex);
-
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, stride, (void*) offsetof(Vertex, position));
-    glEnableVertexAttribArray(0);
-
-    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, stride, (void*) offsetof(Vertex, normal));
-    glEnableVertexAttribArray(1);
-
-    glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, stride, (void*) offsetof(Vertex, texture_coord));
-    glEnableVertexAttribArray(2);
-
     glCreateBuffers(1, &ebo);
-    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ebo);
+
+    glNamedBufferStorage(vbo, mesh.vertices.size() * sizeof(Vertex), mesh.vertices.data(), 0);
+    glNamedBufferStorage(ebo, mesh.indices.size() * sizeof(GLuint), mesh.indices.data(), 0);
+    
+    constexpr GLuint VERTEX_BINDING_INDEX   = 0;
+    constexpr GLuint INSTANCE_BINDING_INDEX = 1;
+
+    glVertexArrayVertexBuffer(vao, VERTEX_BINDING_INDEX, vbo, 0, sizeof(Vertex));
+    glVertexArrayVertexBuffer(vao, INSTANCE_BINDING_INDEX, instance_id_vbo, 0, sizeof(uint32_t));
+    glVertexArrayBindingDivisor(vao, INSTANCE_BINDING_INDEX, 1);
+    glVertexArrayElementBuffer(vao, ebo);
+
+    glEnableVertexArrayAttrib(vao, 0);
+    glVertexArrayAttribFormat(vao, 0, 3, GL_FLOAT, GL_FALSE, offsetof(Vertex, position));
+    glVertexArrayAttribBinding(vao, 0, VERTEX_BINDING_INDEX);
+
+    glEnableVertexArrayAttrib(vao, 1);
+    glVertexArrayAttribFormat(vao, 1, 3, GL_FLOAT, GL_FALSE, offsetof(Vertex, normal));
+    glVertexArrayAttribBinding(vao, 1, VERTEX_BINDING_INDEX);
+
+    glEnableVertexArrayAttrib(vao, 2);
+    glVertexArrayAttribFormat(vao, 2, 2, GL_FLOAT, GL_FALSE, offsetof(Vertex, texture_coord));
+    glVertexArrayAttribBinding(vao, 2, VERTEX_BINDING_INDEX);
+
+    constexpr GLuint INSTANCE_ID_LOCATION = 4;
+    glEnableVertexArrayAttrib(vao, INSTANCE_ID_LOCATION);
+    glVertexArrayAttribIFormat(vao, INSTANCE_ID_LOCATION, 1, GL_UNSIGNED_INT, 0);
+    glVertexArrayAttribBinding(vao, INSTANCE_ID_LOCATION, INSTANCE_BINDING_INDEX);
 
     OpenGLMesh opengl_mesh{};
-
     opengl_mesh.primitives.reserve(mesh.primitives.size());
 
     for (const auto& primitive : mesh.primitives) {
-        auto& opengl_primitive = opengl_mesh.primitives.emplace_back();
-
+        auto& opengl_primitive        = opengl_mesh.primitives.emplace_back();
         opengl_primitive.index_count  = primitive.index_count;
         opengl_primitive.index_offset = primitive.index_offset;
     }
-
-    glBufferData(GL_ARRAY_BUFFER, mesh.vertices.size() * sizeof(Vertex), mesh.vertices.data(), GL_STATIC_DRAW);
-    glBufferData(GL_ELEMENT_ARRAY_BUFFER, mesh.indices.size() * sizeof(GLuint), mesh.indices.data(), GL_STATIC_DRAW);
-
-    glBindBuffer(GL_ARRAY_BUFFER, 0);
-    glBindVertexArray(0);
-    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
 
     opengl_mesh.vao.attach(vao);
     opengl_mesh.vbo.attach(vbo);
@@ -710,12 +720,12 @@ void fe::RendererOpenGL::handleCommand(const render_graph::ImageBarrier& command
         return;
     }
 
-    uint64_t resident_id = opengl_texture->resident_id;
+    uint64_t texture_handle = opengl_texture->texture;
 
     if (command.new_state == ResourceState::SHADER_READ_ONLY) {
-        if (!glIsTextureHandleResidentARB(resident_id)) {
-            glMakeTextureHandleResidentARB(resident_id);
-        }
+        //if (!glIsTextureHandleResidentARB(resident_id)) {
+        //    glMakeTextureHandleResidentARB(resident_id);
+        //}
 
         if (command.old_state == ResourceState::UNORDERED_ACCESS) {
             glMemoryBarrier(GL_SHADER_IMAGE_ACCESS_BARRIER_BIT);
@@ -724,9 +734,9 @@ void fe::RendererOpenGL::handleCommand(const render_graph::ImageBarrier& command
     else if (command.new_state == ResourceState::RENDER_TARGET ||
              command.new_state == ResourceState::DEPTH_READ) {
 
-        if (glIsTextureHandleResidentARB(resident_id)) {
-            glMakeTextureHandleNonResidentARB(resident_id);
-        }
+        //if (glIsTextureHandleResidentARB(resident_id)) {
+        //    glMakeTextureHandleNonResidentARB(resident_id);
+        //}
     }
     else if (command.old_state == ResourceState::RENDER_TARGET &&
              command.new_state == ResourceState::UNORDERED_ACCESS) {

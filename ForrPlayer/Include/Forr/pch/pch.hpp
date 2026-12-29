@@ -26,6 +26,7 @@
 #include <filesystem>
 #include <random>
 #include <numeric>
+#include <mdspan>
 
 #define GLM_ENABLE_EXPERIMENTAL
 #define GLM_FORCE_RADIANS

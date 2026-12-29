@@ -36,7 +36,9 @@ namespace fe {
                        IPlatformSystem&    platform_system,
                        WindowHandle        primary_window_handle,
                        ResourceManager&    resource_manager);
-        ~RendererOpenGL();
+        ~RendererOpenGL() override;
+
+        void Texture2DArrayTestSandbox();
 
         RenderGraphBindings CreateRenderGraphResources(const RenderGraphCompileResult& compile_result) override;
 
@@ -55,7 +57,7 @@ namespace fe {
         void EndFrame(const render_graph::CommandList& render_command_list) override;
 
         FORR_NODISCARD std::expected<graphics::TextureBindlessHandle, graphics::TextureBindlessHandleGettingErrors>
-                       GetTextureBindlessHandle(graphics::TextureHandle texture_handle) const override;
+                       GetTextureBindlessHandle(graphics::TextureHandle texture_gpu_handle) const override;
 
         void InitializeGPUResources() override;
 
@@ -104,5 +106,11 @@ namespace fe {
         fe::typed_pointer_storage<OpenGLBuffer, graphics::BufferHandle>                 m_Buffers{};
         fe::typed_pointer_storage<OpenGLShaderParameterRing, graphics::ParameterHandle> m_Parameters{};
         fe::typed_pointer_storage<OpenGLPipeline, graphics::PipelineHandle>             m_Pipelines{};
+
+        // temp, testing new architecture
+        fe::gl::Texture m_Texture2DArray{};
+
+        // hashed width and height --> texture 2D array
+        std::unordered_map<uint64_t, fe::gl::Texture> m_TextureBuckets{};
     };
 } // namespace fe

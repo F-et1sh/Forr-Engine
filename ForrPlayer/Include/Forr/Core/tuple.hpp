@@ -3,7 +3,7 @@
     Forr Engine
 
     File : tuple.hpp
-    Role : provides helpers to work with std::tuple
+    Role : provides helpers to work with 'std::tuple'
 
     Copyright (C) 2026 Farrah
     SPDX-License-Identifier: MIT

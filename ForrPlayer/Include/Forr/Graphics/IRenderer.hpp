@@ -100,7 +100,7 @@ namespace fe {
         virtual void                                                                                     DestroyPipeline(graphics::PipelineHandle pipeline_id)       = 0;
 
         FORR_NODISCARD virtual std::expected<graphics::TextureBindlessHandle, graphics::TextureBindlessHandleGettingErrors>
-        GetTextureBindlessHandle(graphics::TextureHandle texture_handle) const = 0;
+        GetTextureBindlessHandle(graphics::TextureHandle texture_gpu_handle) const = 0;
 
         virtual void BeginFrame()                                                   = 0;
         virtual void EndFrame(const render_graph::CommandList& render_command_list) = 0;

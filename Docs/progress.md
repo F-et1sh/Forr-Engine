@@ -1,5 +1,72 @@
 ﻿# Forr-Engine Devlog
 
+## 29.12.2026
+### Goal
+    provide 'glVertexAttribIPointer'
+    provide atlases
+    provide samplers caching
+    remove bindless from OpenGL and use texture arrays ( for both backends )
+    remove 'fe::Application'
+    provide the unique handles logic to 'fe::InputSystem'
+
+### Done
+    bugs in 'fe::TextureImporter' fixed
+    'instance_id' provided for OpenGL ( that 'glVertexAttribIPointer' )
+    Slang now compiles GLSL for OpenGL
+
+### Problem
+    -
+
+## 28.12.2026
+### Goal
+    provide 'glVertexAttribIPointer'
+    provide atlases
+    provide samplers caching
+    remove bindless from OpenGL and use texture arrays ( for both backends )
+    remove 'fe::Application'
+    provide the unique handles logic to 'fe::InputSystem'
+
+### Done
+    Slang is compiled as column major by default now
+    Slang column major removed
+
+### Problem
+    I don't know how does the matrices work; lack of sleep
+
+## 27.12.2026
+### Goal
+    remove 'fe::Application'
+    remove bindless from OpenGL and use texture arrays ( for both backends )
+
+### Done
+    'fe::gl::Sampler' added
+    test of 'Sampler2DArray' of 16x16 textures
+
+### Problem
+    -
+
+## 26.12.2026
+### Goal
+    remove 'fe::Application'
+    remove bindless from OpenGL and use texture arrays ( for both backends )
+
+### Done
+    searching for 'Texture2DArray'
+
+### Problem
+    -
+
+## 23.12.2026
+### Goal
+    remove 'fe::Application'
+    remove bindless from OpenGL and use texture arrays ( for both backends )
+
+### Done
+    submodules reloaded, an access violation bug in Moss-And-Stone has solved, but textures are not rendered
+
+### Problem
+    driver problems, Cross-API compatibility, OpenGL bindless textures, I hate people who develop drivers in general, and the Khronos Group in particular
+
 ## 22.12.2026
 ### Goal
     remove 'fe::Application'

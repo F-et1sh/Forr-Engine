@@ -23,10 +23,11 @@ fe::pointer<Texture> fe::TextureImporter::Import(ResourceManager& resource_manag
     int            components{};
     unsigned char* bytes{};
 
+    stbi_set_flip_vertically_on_load(true);
     bytes = stbi_load(resource_full_path.generic_string().c_str(), &width, &height, &components, 0);
 
     if (!bytes) {
-        fe::logging::error("STBI -> Unified. Failed to load a texture\nPath : %s", components, resource_full_path.generic_string().c_str());
+        fe::logging::error("STBI -> Unified. Failed to load a texture\nPath : %s", resource_full_path.generic_string().c_str());
         return {};
     }
 
@@ -55,7 +56,7 @@ fe::pointer<Texture> fe::TextureImporter::Import(ResourceManager& resource_manag
     texture.internal_format = internal_format;
     texture.data_format     = data_format;
 
-    size_t buffer_size = width * height * components;
+    size_t buffer_size = static_cast<size_t>(width) * height * components;
     texture.bytes      = std::make_unique<unsigned char[]>(buffer_size);
     texture.size       = buffer_size;
 
