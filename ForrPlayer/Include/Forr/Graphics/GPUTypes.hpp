@@ -330,7 +330,14 @@ namespace std {
     template<>
     struct hash<fe::SamplerState> {
         constexpr std::size_t operator()(const fe::SamplerState& sampler_state) const noexcept {
-            return std::hash<fe::SamplerState>{}(sampler_state);
+            size_t seed{};
+
+            fe::hash_combine(seed, std::hash<uint8_t>{}(static_cast<uint8_t>(sampler_state.filter)));
+            fe::hash_combine(seed, std::hash<uint8_t>{}(static_cast<uint8_t>(sampler_state.mip_map_filter)));
+            fe::hash_combine(seed, std::hash<uint8_t>{}(static_cast<uint8_t>(sampler_state.wrap_s)));
+            fe::hash_combine(seed, std::hash<uint8_t>{}(static_cast<uint8_t>(sampler_state.wrap_t)));
+
+            return seed;
         }
     };
 } // namespace std
