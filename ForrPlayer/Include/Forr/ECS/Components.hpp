@@ -273,7 +273,7 @@ namespace fe::component {
     X(Model)
 
 #define FORR_GENERATE_COMPONENTS_TUPLE(COMPONENT_NAME) COMPONENT_NAME,
-    using AllComponents = fe::tuple_remove_last_element_t<Transform, LocalToWorld, Camera, ViewProjection, Relationship, Light, Model, void>;
+    using AllComponents = fe::tuple_remove_last_element_t<FORR_COMPONENTS_LIST(FORR_GENERATE_COMPONENTS_TUPLE) void>;
 #undef FORR_GENERATE_COMPONENTS_TUPLE
 
 } // namespace fe::component

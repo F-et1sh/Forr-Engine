@@ -110,6 +110,7 @@ int main(int argc, char* argv[]) {
     // registry
 
     std::unique_ptr<entt::registry> registry = std::make_unique<entt::registry>();
+    fe::warm_up_registry<fe::component::AllComponents>(*registry);
 
     fe::context engine_context{};
     engine_context.emplace(*main_event_bus);
@@ -130,8 +131,6 @@ int main(int argc, char* argv[]) {
     loaded_library.initialize_application(engine_context);
 
     // main loop
-
-    fe::warm_up_registry<fe::component::AllComponents>(*registry);
 
     auto last_tick = std::chrono::steady_clock::now();
 
