@@ -201,7 +201,12 @@ namespace fe::component {
 
             size_t i = 0;
 
-            entt::entity current_child = registry.get<Relationship>(parent).first_child;
+            const auto* parent_relationship_component = registry.try_get<Relationship>(parent);
+            if (!parent_relationship_component) {
+                return false;
+            }
+
+            entt::entity current_child = parent_relationship_component->first_child;
             while (current_child != entt::null) {
                 const auto& current_child_relationship_component = registry.get<Relationship>(current_child);
 
