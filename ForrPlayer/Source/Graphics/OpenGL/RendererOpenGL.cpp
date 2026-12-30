@@ -558,7 +558,9 @@ fe::graphics::TextureHandle fe::RendererOpenGL::createTexture(const resource::Te
         m_Texture2DArray.attach(texture_array_id_raw);
     }
 
-    glTextureSubImage3D(m_Texture2DArray.get(), 0, 0, 0, 0, texture.width, texture.height, 1, GL_RGBA, GL_UNSIGNED_BYTE, texture.bytes.get());
+    static size_t i{}; // temp
+
+    glTextureSubImage3D(m_Texture2DArray.get(), 0, 0, 0, i++, texture.width, texture.height, 1, GL_RGBA, GL_UNSIGNED_BYTE, texture.bytes.get());
 
     return {};
 

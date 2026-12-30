@@ -1,5 +1,19 @@
 ﻿# Forr-Engine Devlog
 
+## 30.12.2026
+### Goal
+    provide atlases
+    provide samplers caching
+    remove bindless from OpenGL and use texture arrays ( for both backends )
+    remove 'fe::Application'
+    provide the unique handles logic to 'fe::InputSystem'
+
+### Done
+    -
+
+### Problem
+    -
+
 ## 29.12.2026
 ### Goal
     provide 'glVertexAttribIPointer'
