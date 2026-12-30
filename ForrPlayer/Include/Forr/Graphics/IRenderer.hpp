@@ -109,10 +109,8 @@ namespace fe {
         virtual void BindPipeline(graphics::PipelineHandle pipeline_id)          = 0;
         virtual void DestroyPipeline(graphics::PipelineHandle pipeline_id)       = 0;
 
-        // TODO : use a 'struct' with more info, instead of just 'enum class'
-        FORR_NODISCARD virtual std::expected<fe::TextureMetadata, TextureMetadataCreatingError>
-                                        GetOrCreateTextureMetadata(fe::pointer<resource::Texture> texture_handle) = 0;
-        FORR_NODISCARD virtual uint32_t GetOrCreateSamplerID(fe::SamplerState sampler_state)                      = 0;
+        FORR_NODISCARD virtual uint32_t GetOrCreateTextureMetadataID(fe::pointer<resource::Texture> texture_handle) = 0;
+        FORR_NODISCARD virtual uint32_t GetOrCreateSamplerID(fe::SamplerState sampler_state)                        = 0;
 
         virtual void BindTextures(std::span<const fe::TextureBindingRequest> texture_binding_requests,
                                   graphics::ParameterHandle                  texture_metadata_parameter_handle) = 0;

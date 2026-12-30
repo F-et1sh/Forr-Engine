@@ -51,8 +51,8 @@ namespace fe {
         void BindTextures(std::span<const fe::TextureBindingRequest> texture_binding_requests,
                           graphics::ParameterHandle                  texture_metadata_parameter_handle) override;
 
-        FORR_NODISCARD std::expected<fe::TextureMetadata, TextureMetadataCreatingError> GetOrCreateTextureMetadata(fe::pointer<resource::Texture> texture_handle) override;
-        FORR_NODISCARD uint32_t                                                         GetOrCreateSamplerID(fe::SamplerState sampler_state) override;
+        FORR_NODISCARD uint32_t GetOrCreateTextureMetadataID(fe::pointer<resource::Texture> texture_handle) override;
+        FORR_NODISCARD uint32_t GetOrCreateSamplerID(fe::SamplerState sampler_state) override;
 
         void BeginFrame() override;
         void EndFrame(const render_graph::CommandList& render_command_list) override;

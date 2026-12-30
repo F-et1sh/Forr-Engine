@@ -15,6 +15,7 @@
     'fe::RendererOpenGL::getOrCreateSampler()' added
     'fe::IRenderer::GetOrCreateSamplerID()' added
     'fe::IRenderer::BindTextures()' added
+    'fe::IRenderer::GetOrCreateTextureMetadata()' --> 'fe::IRenderer::GetOrCreateTextureMetadataID()'
 
 ### Problem
     -

@@ -78,7 +78,7 @@ void fe::RendererVulkan::DestroyPipeline(graphics::PipelineHandle pipeline_id) {
 void fe::RendererVulkan::BindTextures(std::span<const fe::TextureBindingRequest> texture_binding_requests, graphics::ParameterHandle texture_metadata_parameter_handle) {
 }
 
-std::expected<fe::TextureMetadata, fe::TextureMetadataCreatingError> fe::RendererVulkan::GetOrCreateTextureMetadata(fe::pointer<resource::Texture> texture_handle) {
+uint32_t fe::RendererVulkan::GetOrCreateTextureMetadataID(fe::pointer<resource::Texture> texture_handle) {
     return {};
 }
 

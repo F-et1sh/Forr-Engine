@@ -112,8 +112,8 @@ namespace fe {
         void BeginFrame() override;
         void EndFrame(const render_graph::CommandList& render_command_list) override;
 
-        FORR_NODISCARD std::expected<fe::TextureMetadata, TextureMetadataCreatingError> GetOrCreateTextureMetadata(fe::pointer<resource::Texture> texture_handle) override;
-        FORR_NODISCARD uint32_t                                                         GetOrCreateSamplerID(fe::SamplerState sampler_state) override;
+        FORR_NODISCARD uint32_t GetOrCreateTextureMetadataID(fe::pointer<resource::Texture> texture_handle) override;
+        FORR_NODISCARD uint32_t GetOrCreateSamplerID(fe::SamplerState sampler_state) override;
 
         void InitializeGPUResources() override;
 
@@ -183,8 +183,8 @@ namespace fe {
         std::unordered_map<uint64_t, TextureBucket> m_TextureBuckets{};
 
         std::vector<fe::TextureMetadata> m_TexturesMetadata{};
-        // texture resource handle --> texture metadata
-        std::unordered_map<uint64_t, fe::TextureMetadata> m_TextureMetadataCache{};
+        // texture resource handle --> texture metadata index in 'm_TexturesMetadata'
+        std::unordered_map<uint64_t, uint32_t> m_TextureMetadataCache{};
 
         std::vector<gl::Sampler> m_Samplers{};
         // sampler state ( flags, settings ) --> sampler index in 'm_Samplers'

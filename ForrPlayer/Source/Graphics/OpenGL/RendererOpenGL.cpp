@@ -370,38 +370,39 @@ void fe::RendererOpenGL::EndFrame(const render_graph::CommandList& render_comman
     m_CurrentFrame = (m_CurrentFrame + 1) % MAX_CONCURRENT_FRAMES;
 }
 
-std::expected<fe::TextureMetadata, fe::TextureMetadataCreatingError>
-fe::RendererOpenGL::GetOrCreateTextureMetadata(fe::pointer<resource::Texture> texture_handle) {
+uint32_t fe::RendererOpenGL::GetOrCreateTextureMetadataID(fe::pointer<resource::Texture> texture_handle) {
     auto cache_it = m_TextureMetadataCache.find(texture_handle.packed());
     if (cache_it != m_TextureMetadataCache.end()) {
         return cache_it->second;
     }
 
     if (!texture_handle.is_valid()) {
-        return std::unexpected{ TextureMetadataCreatingError::TEXTURE_RESOURCE_HANDLE_WAS_INVALID };
+        return 0; // TODO : provide fallbacks
     }
 
     auto* texture = m_ResourceManager.GetResource(texture_handle);
     if (!texture) {
-        return std::unexpected{ TextureMetadataCreatingError::TEXTURE_RESOURCE_WAS_NULLPTR };
+        return 0; // TODO : provide fallbacks
     }
 
     uint64_t bucket_key = BucketTexturesHasher::get_bucket_key(texture->gpu_handle);
 
     auto it = m_TextureBuckets.find(bucket_key);
     if (it == m_TextureBuckets.end()) {
-        return std::unexpected{ TextureMetadataCreatingError::TEXTURE_BUCKET_WASNT_FOUND };
+        return 0; // TODO : provide fallbacks
     }
 
     auto bucket_unit = std::distance(m_TextureBuckets.begin(), it);
 
     uint32_t layer = static_cast<uint32_t>(BucketTexturesHasher::get_texture_layer(texture->gpu_handle));
 
-    auto [inserted_it, _] = m_TextureMetadataCache.insert({ texture_handle.packed(),
-                                                            fe::TextureMetadata{ .bucket_unit = static_cast<unsigned int>(bucket_unit),
-                                                                                 .layer_index = layer,
-                                                                                 .uv_scale    = float2(texture->width, texture->height) / float2(it->second.width, it->second.height) } });
-    return inserted_it->second;
+    const uint32_t id = static_cast<uint32_t>(m_TextureBuckets.size());
+    m_TexturesMetadata.push_back(fe::TextureMetadata{ .bucket_unit = static_cast<unsigned int>(bucket_unit),
+                                                      .layer_index = layer,
+                                                      .uv_scale    = float2(texture->width, texture->height) / float2(it->second.width, it->second.height) });
+    m_TextureMetadataCache.emplace(texture_handle.packed(), id);
+
+    return id;
 }
 
 uint32_t fe::RendererOpenGL::GetOrCreateSamplerID(fe::SamplerState sampler_state) {
