@@ -12,6 +12,7 @@
     little fixes, the air-bug fixed
     texture buckets with different sizes provided
     'fe::IRenderer::GetOrCreateTextureMetadata()' added
+    'fe::RendererOpenGL::getOrCreateSampler()' added
 
 ### Problem
     -

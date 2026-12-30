@@ -65,15 +65,10 @@ namespace fe {
     inline static constexpr size_t MAX_COLOR_ATTACHMENTS = 16;
 
     struct SamplerState {
-        enum class Format : std::uint8_t {
-            RGBA,
-            RGB,
-            RG,
-            RED
-        };
         enum class Filter : std::uint8_t {
+            NONE,
             NEAREST,
-            LINEAR,
+            LINEAR
         };
         enum class Wrap : std::uint8_t {
             CLAMP_TO_EDGE,
@@ -85,7 +80,6 @@ namespace fe {
         Filter mip_map_filter{ Filter::LINEAR };
         Wrap   wrap_s{ Wrap::REPEAT };
         Wrap   wrap_t{ Wrap::REPEAT };
-        Format format{ Format::RGBA };
     };
 
     enum class RenderIndexType : uint8_t {

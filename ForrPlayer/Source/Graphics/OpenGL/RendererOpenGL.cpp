@@ -47,7 +47,7 @@ fe::RenderGraphBindings fe::RendererOpenGL::CreateRenderGraphResources(const Ren
     bindings.image_bindings.reserve(compile_result.image_descs.size());
 
     for (const render_graph::ImageDesc& image_desc : compile_result.image_descs) {
-        bindings.image_bindings[image_desc.handle.hashed_name] = {};//this->createRenderGraphImage(image_desc);
+        bindings.image_bindings[image_desc.handle.hashed_name] = {}; //this->createRenderGraphImage(image_desc);
     }
 
     for (const render_graph::BufferDesc& buffer_desc : compile_result.buffer_descs) {
@@ -571,13 +571,13 @@ fe::graphics::TextureHandle fe::RendererOpenGL::createTexture(const resource::Te
     GLenum format{};
 
     // clang-format off
-    switch (texture.recommended_sampler_state.format) {
-        case fe::SamplerState::Format::RGBA: format = GL_RGBA; break;
-        case fe::SamplerState::Format::RGB : format = GL_RGB ; break;
-        case fe::SamplerState::Format::RG  : format = GL_RG  ; break;
-        case fe::SamplerState::Format::RED : format = GL_RED ; break;
+    switch (texture.format) {
+        case resource::Texture::Format::RGBA: format = GL_RGBA; break;
+        case resource::Texture::Format::RGB : format = GL_RGB ; break;
+        case resource::Texture::Format::RG  : format = GL_RG  ; break;
+        case resource::Texture::Format::RED : format = GL_RED ; break;
         default:
-            fe::logging::error("Unified -> OpenGL. Unsupported data format %i. Using GL_RGBA as default", texture.recommended_sampler_state.format);
+            fe::logging::error("Unified -> OpenGL. Unsupported data format %i. Using GL_RGBA as default", texture.format);
             format = GL_RGBA;
     }
     // clang-format on
@@ -585,7 +585,7 @@ fe::graphics::TextureHandle fe::RendererOpenGL::createTexture(const resource::Te
     auto hash_texture_parameters = [width_pow2, height_pow2](const resource::Texture& texture) -> uint64_t {
         return (static_cast<uint64_t>(width_pow2) << (FULL_SIZE - WIDTH_SIZE)) |
                (static_cast<uint64_t>(height_pow2) << (FULL_SIZE - WIDTH_SIZE - HEIGHT_SIZE)) |
-               (static_cast<uint64_t>(texture.recommended_sampler_state.format) << (FULL_SIZE - WIDTH_SIZE - HEIGHT_SIZE - FORMAT_SIZE)) |
+               (static_cast<uint64_t>(texture.format) << (FULL_SIZE - WIDTH_SIZE - HEIGHT_SIZE - FORMAT_SIZE)) |
                (static_cast<uint64_t>(texture.mip_levels.size()) << (FULL_SIZE - WIDTH_SIZE - HEIGHT_SIZE - FORMAT_SIZE - MIP_LEVELS_SIZE));
     };
 
@@ -629,7 +629,7 @@ fe::graphics::TextureHandle fe::RendererOpenGL::createTexture(const resource::Te
                                  "\nData format : %i",
                                  aligned_width,
                                  aligned_height,
-                                 static_cast<int>(texture.recommended_sampler_state.format));
+                                 static_cast<int>(texture.format));
             return 0; // TODO : provide fallbacks
         }
     }
@@ -642,7 +642,7 @@ fe::graphics::TextureHandle fe::RendererOpenGL::createTexture(const resource::Te
 
 GLuint instance_id_vbo{};
 
-// rewrite this to full non-DSA style
+// rewrite this
 fe::graphics::MeshHandle fe::RendererOpenGL::createMesh(const resource::Model::Mesh& mesh) {
     if (!instance_id_vbo) {
         constexpr uint32_t    MAX_INSTANCES = 65536;
@@ -706,6 +706,78 @@ fe::graphics::MeshHandle fe::RendererOpenGL::createMesh(const resource::Model::M
     opengl_mesh.ebo.attach(ebo);
 
     return m_Meshes.create(std::move(opengl_mesh));
+}
+
+GLuint fe::RendererOpenGL::getOrCreateSampler(fe::SamplerState sampler_state) {
+    auto it = m_Samplers.find(sampler_state);
+    if (it != m_Samplers.end()) {
+        return it->second;
+    }
+
+    gl::Sampler opengl_sampler{};
+
+    GLuint opengl_sampler_id_raw{};
+    glCreateSamplers(1, &opengl_sampler_id_raw);
+
+    auto get_mag_filter = [](fe::SamplerState::Filter filter) -> GLint {
+        switch (filter) {
+            case fe::SamplerState::Filter::NEAREST:
+                return GL_NEAREST;
+            case fe::SamplerState::Filter::LINEAR:
+                return GL_LINEAR;
+            case fe::SamplerState::Filter::NONE:
+                fe::logging::warning("Unified -> OpenGL. Got 'fe::SamplerState::Filter::NONE' as mag filter of texture. Setting 'GL_LINEAR' as default");
+                return GL_LINEAR;
+            default:
+                fe::logging::warning("Unified -> OpenGL. Unsupported filter %i. Setting 'GL_LINEAR' as default",
+                                     static_cast<int>(filter));
+                return GL_LINEAR;
+        }
+    };
+
+    auto get_min_filter = [](fe::SamplerState::Filter filter, fe::SamplerState::Filter mip_filter) -> GLint {
+        if (mip_filter == fe::SamplerState::Filter::NONE) {
+            return (filter == fe::SamplerState::Filter::NEAREST) ? GL_NEAREST : GL_LINEAR;
+        }
+
+        if (filter == fe::SamplerState::Filter::NEAREST) {
+            return (mip_filter == fe::SamplerState::Filter::NEAREST)
+                       ? GL_NEAREST_MIPMAP_NEAREST
+                       : GL_NEAREST_MIPMAP_LINEAR;
+        }
+
+        return (mip_filter == fe::SamplerState::Filter::NEAREST)
+                   ? GL_LINEAR_MIPMAP_NEAREST
+                   : GL_LINEAR_MIPMAP_LINEAR;
+    };
+
+    auto get_wrap = [](fe::SamplerState::Wrap wrap) -> GLint {
+        switch (wrap) {
+            case fe::SamplerState::Wrap::CLAMP_TO_EDGE:
+                return GL_CLAMP_TO_EDGE;
+            case fe::SamplerState::Wrap::MIRRORED_REPEAT:
+                return GL_MIRRORED_REPEAT;
+            case fe::SamplerState::Wrap::REPEAT:
+                return GL_REPEAT;
+            default:
+                fe::logging::warning("Unified -> OpenGL. Unsupported wrap %i. Setting 'GL_REPEAT' as default",
+                                     static_cast<int>(wrap));
+                return GL_REPEAT;
+        }
+        return GL_REPEAT;
+    };
+
+    glSamplerParameteri(opengl_sampler_id_raw, GL_TEXTURE_WRAP_S, get_wrap(sampler_state.wrap_s));
+    glSamplerParameteri(opengl_sampler_id_raw, GL_TEXTURE_WRAP_T, get_wrap(sampler_state.wrap_t));
+    glSamplerParameteri(opengl_sampler_id_raw, GL_TEXTURE_MAG_FILTER, get_mag_filter(sampler_state.filter));
+    glSamplerParameteri(opengl_sampler_id_raw, GL_TEXTURE_MIN_FILTER, get_min_filter(sampler_state.filter, sampler_state.mip_map_filter));
+    glSamplerParameterf(opengl_sampler_id_raw, GL_TEXTURE_MAX_ANISOTROPY_EXT, 16.0f); // TODO : do something with this
+
+    opengl_sampler.attach(opengl_sampler_id_raw);
+
+    m_Samplers.insert({ sampler_state, std::move(opengl_sampler) });
+
+    return opengl_sampler_id_raw;
 }
 
 void fe::RendererOpenGL::handleCommand(const render_graph::ImageBarrier& command) {

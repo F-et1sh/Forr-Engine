@@ -31,6 +31,7 @@ fe::pointer<Texture> fe::TextureImporter::Import(ResourceManager& resource_manag
         return {};
     }
 
+    resource::Texture::Format format{};
     SamplerState recommended_sampler_state{};
 
     // most likely pixel art
@@ -41,14 +42,14 @@ fe::pointer<Texture> fe::TextureImporter::Import(ResourceManager& resource_manag
 
     // clang-format off
     switch (components) {
-        case 4: recommended_sampler_state.format = SamplerState::Format::RGBA; break;
-        case 3: recommended_sampler_state.format = SamplerState::Format::RGB ; break;
-        case 2: recommended_sampler_state.format = SamplerState::Format::RG  ; break;
-        case 1: recommended_sampler_state.format = SamplerState::Format::RED ; break;
+        case 4: format = resource::Texture::Format::RGBA; break;
+        case 3: format = resource::Texture::Format::RGB ; break;
+        case 1: format = resource::Texture::Format::RED ; break;
+        case 2: format = resource::Texture::Format::RG  ; break;
         default:
             fe::logging::error("STBI -> Unified. Failed to load a texture. Unsupported number of components %i. Using RGBA for data format as default\nPath : %s", 
                 components, resource_full_path.generic_string().c_str());
-            recommended_sampler_state.format = SamplerState::Format::RGBA;
+            format = resource::Texture::Format::RGBA;
     }
     // clang-format on
 
@@ -56,6 +57,7 @@ fe::pointer<Texture> fe::TextureImporter::Import(ResourceManager& resource_manag
     texture.width                     = width;
     texture.height                    = height;
     texture.components                = components;
+    texture.format                    = format;
     texture.recommended_sampler_state = recommended_sampler_state;
 
     size_t buffer_size = static_cast<size_t>(width) * height * components;

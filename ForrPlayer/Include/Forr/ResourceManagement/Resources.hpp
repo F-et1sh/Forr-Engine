@@ -47,6 +47,14 @@ namespace fe::resource {
         // RGBA - 4
         uint8_t components{};
 
+        enum class Format : std::uint8_t {
+            RGBA,
+            RGB,
+            RG,
+            RED
+        };
+        Format format{ Format::RGBA };
+
         SamplerState recommended_sampler_state{};
 
         unsigned int width{};
@@ -84,16 +92,20 @@ namespace fe::resource {
         MaterialLayoutKey layout_key{};
 
         struct Sampler {
-            std::size_t          offset{ std::numeric_limits<size_t>::max() };
-            fe::pointer<Texture> texture_ptr{};
-            SamplerState         sampler_state_override{};
+            std::size_t                 offset{ std::numeric_limits<size_t>::max() };
+            fe::pointer<Texture>        texture_ptr{};
+            std::optional<SamplerState> sampler_state_override{};
         };
 
         // this is needed to assign textures' data to the passing buffer
         // it works like this :
         //
         // buffer : [ data, data, null, data, null ]
-        // samplers : [ offset 2, texture_ptr 0, offset 4, texture_ptr 2 ]
+        // samplers : [ { offset 2, texture_ptr 0, sampler state 0 }, { offset 4, texture_ptr 2, sampler state 1 } ]
+        //
+        // sampler state converts into a 'sampler_id'
+        // to use textures ( samplers ) in your material use 'fe::Sampler', which is in 'fe::PATH.getShadersPath() / "Common" / "Shared.hpp"'
+        // also there you can find the examples of using that 'fe::Sampler' - 'fe::PBRMaterialData'
         std::vector<Sampler> samplers{};
         // this buffer contains all raw data you pass to the shader
         // this 'std::span' is stored in 'fe::ResourceStorage' like like the 'fe::resource::Material' itself

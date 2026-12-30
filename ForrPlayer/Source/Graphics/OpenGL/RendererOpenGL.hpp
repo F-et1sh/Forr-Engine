@@ -70,6 +70,8 @@ namespace fe {
         graphics::TextureHandle createTexture(const resource::Texture& texture);
         graphics::MeshHandle    createMesh(const resource::Model::Mesh& mesh);
 
+        GLuint getOrCreateSampler(fe::SamplerState sampler_state);
+
     private:
         void handleCommand(const render_graph::ImageBarrier& command);
         void handleCommand(const render_graph::BufferBarrier& command);
@@ -98,14 +100,10 @@ namespace fe {
         // render targets' hash --> framebuffer
         std::unordered_map<uint64_t, gl::Framebuffer> m_FramebuffersCache{};
 
-        fe::typed_pointer_storage<OpenGLMesh, graphics::MeshHandle> m_Meshes{};
-        //fe::typed_pointer_storage<OpenGLTexture, graphics::TextureHandle>               m_Textures{};
+        fe::typed_pointer_storage<OpenGLMesh, graphics::MeshHandle>                     m_Meshes{};
         fe::typed_pointer_storage<OpenGLBuffer, graphics::BufferHandle>                 m_Buffers{};
         fe::typed_pointer_storage<OpenGLShaderParameterRing, graphics::ParameterHandle> m_Parameters{};
         fe::typed_pointer_storage<OpenGLPipeline, graphics::PipelineHandle>             m_Pipelines{};
-
-        // temp, testing new architecture
-        fe::gl::Texture m_Texture2DArray{};
 
         struct TextureBucket {
             uint32_t width{};
@@ -128,5 +126,7 @@ namespace fe {
         std::unordered_map<uint64_t, TextureBucket> m_TextureBuckets{};
         // texture resource handle --> texture metadata
         mutable std::unordered_map<fe::pointer<resource::Texture>, fe::TextureMetadata> m_TextureMetadataCache{};
+        // sampler state ( flags, settings ) --> sampler
+        std::unordered_map<fe::SamplerState, fe::gl::Sampler> m_Samplers{};
     };
 } // namespace fe

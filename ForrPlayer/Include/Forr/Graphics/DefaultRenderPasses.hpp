@@ -255,8 +255,8 @@ namespace fe {
 
                 shader::ReflectedDescriptor specialized_parameter{ *it };
                 specialized_parameter.descriptor_type = shader::DescriptorType::STORAGE_BUFFER;
-                specialized_parameter.data.array_size      = 0;
-                specialized_parameter.data.size            = 0;
+                specialized_parameter.data.array_size = 0;
+                specialized_parameter.data.size       = 0;
 
                 auto model_matrices_parameter_expected = builder.renderer.CreateParameter(graphics::ParameterDesc::from(specialized_parameter));
                 if (!model_matrices_parameter_expected.has_value()) {
@@ -318,9 +318,11 @@ namespace fe {
             }
 
             resource::Material pbr_material{};
-            pbr_material.layout_key                          = { .shader_file_data_ptr = shader_file_data_ptr, .structure_layout_storage_index = 0 };
-            pbr_material.pipeline_flags_override.cull_enable = false;
-            pbr_material.pipeline_flags_override.cull_mode   = CullMode::NONE;
+            pbr_material.layout_key              = { .shader_file_data_ptr = shader_file_data_ptr, .structure_layout_storage_index = 0 };
+            pbr_material.pipeline_flags_override = {
+                .cull_enable = false,
+                .cull_mode   = CullMode::NONE
+            };
 
             fe::pointer<resource::Material> pbr_material_ptr = builder.resource_manager.CreateResource(std::move(pbr_material));
 
