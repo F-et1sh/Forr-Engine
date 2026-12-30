@@ -58,13 +58,13 @@ namespace fe {
                 return glm::uvec2{ std::bit_ceil(width), std::bit_ceil(height) };
             }
 
-            constexpr static uint64_t hash_texture_parameters(glm::uvec2 aligned_size, resource::Texture::Format format, size_t mip_levels) noexcept {
+            constexpr static uint64_t hash_texture_parameters(glm::uvec2 aligned_size, resource::Texture::InternalFormat internal_format, size_t mip_levels) noexcept {
                 int width_pow2  = std::bit_width(aligned_size.x) - 1;
                 int height_pow2 = std::bit_width(aligned_size.y) - 1;
 
                 return (static_cast<uint64_t>(width_pow2) << WIDTH_OFFSET) |
                        (static_cast<uint64_t>(height_pow2) << HEIGHT_OFFSET) |
-                       (static_cast<uint64_t>(format) << FORMAT_OFFSET) |
+                       (static_cast<uint64_t>(internal_format) << FORMAT_OFFSET) |
                        (static_cast<uint64_t>(mip_levels) << MIP_LEVELS_OFFSET);
             };
 

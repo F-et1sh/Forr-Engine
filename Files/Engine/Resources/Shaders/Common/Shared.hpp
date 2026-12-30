@@ -52,7 +52,7 @@ namespace fe {
 
     SLANG_PUBLIC struct TextureMetadata {
         // Texture2DArray index in OpenGL
-        // bindless teture index in Vulkan
+        // bindless texture index in Vulkan
         SLANG_PUBLIC uint bucket_unit;
         // layer index in Texture2DArray in OpenGL
         // 0 in Vulkan

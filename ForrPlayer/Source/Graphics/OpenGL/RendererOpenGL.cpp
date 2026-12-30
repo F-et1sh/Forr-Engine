@@ -675,37 +675,53 @@ fe::graphics::TextureHandle fe::RendererOpenGL::createTexture(const resource::Te
 
     auto aligned_size = BucketTexturesHasher::get_aligned_size(texture.width, texture.height);
 
-    GLenum format{};
+    GLenum internal_format{};
+    GLenum data_format{};
 
     // clang-format off
-    switch (texture.format) {
-        case resource::Texture::Format::RGBA: format = GL_RGBA; break;
-        case resource::Texture::Format::RGB : format = GL_RGB ; break;
-        case resource::Texture::Format::RG  : format = GL_RG  ; break;
-        case resource::Texture::Format::RED : format = GL_RED ; break;
+    switch (texture.internal_format) {
+        case resource::Texture::InternalFormat::RGBA8       : internal_format = GL_RGBA8       ; break;
+        case resource::Texture::InternalFormat::RGB8        : internal_format = GL_RGB8        ; break;
+        case resource::Texture::InternalFormat::RG8         : internal_format = GL_RG8         ; break;
+        case resource::Texture::InternalFormat::SRGB8_ALPHA8: internal_format = GL_SRGB8_ALPHA8; break;
+        case resource::Texture::InternalFormat::SRGB8       : internal_format = GL_SRGB8       ; break;
         default:
-            fe::logging::error("Unified -> OpenGL. Unsupported data format %i. Using GL_RGBA as default", texture.format);
-            format = GL_RGBA;
+            fe::logging::error("Unified -> OpenGL. Unsupported internal format %i. Using GL_RGBA8 as default", texture.internal_format);
+            internal_format = GL_RGBA8;
+    }
+    // clang-format on
+
+    // clang-format off
+    switch (texture.data_format) {
+        case resource::Texture::DataFormat::RGBA: data_format = GL_RGBA; break;
+        case resource::Texture::DataFormat::RGB : data_format = GL_RGB ; break;
+        case resource::Texture::DataFormat::RG  : data_format = GL_RG  ; break;
+        case resource::Texture::DataFormat::RED : data_format = GL_RED ; break;
+        default:
+            fe::logging::error("Unified -> OpenGL. Unsupported data format %i. Using GL_RGBA as default", texture.internal_format);
+            internal_format = GL_RGBA;
     }
     // clang-format on
 
     auto create_texture_bucket = [&](uint64_t bucket_hash) -> auto {
         GLuint texture_array_id_raw{};
         glCreateTextures(GL_TEXTURE_2D_ARRAY, 1, &texture_array_id_raw);
-        glTextureStorage3D(texture_array_id_raw, texture.mip_levels.size(), format, aligned_size.x, aligned_size.y, max_array_texture_layers);
+
+        GLsizei levels = std::max<GLsizei>(1, static_cast<GLsizei>(texture.mip_levels.size()));
+        glTextureStorage3D(texture_array_id_raw, levels, internal_format, aligned_size.x, aligned_size.y, max_array_texture_layers);
 
         auto [inserted_it, _] = m_TextureBuckets.emplace(bucket_hash,
                                                          TextureBucket{
                                                              .width            = aligned_size.x,
                                                              .height           = aligned_size.y,
-                                                             .format           = format,
+                                                             .format           = internal_format,
                                                              .texture          = fe::gl::Texture{ texture_array_id_raw },
                                                              .last_layer_index = 0,
                                                          });
         return inserted_it;
     };
 
-    uint64_t base_hash   = BucketTexturesHasher::hash_texture_parameters(aligned_size, texture.format, texture.mip_levels.size());
+    uint64_t base_hash   = BucketTexturesHasher::hash_texture_parameters(aligned_size, texture.internal_format, texture.mip_levels.size());
     uint64_t bucket_hash = base_hash;
 
     std::decay_t<decltype(m_TextureBuckets)>::iterator it{};
@@ -729,14 +745,16 @@ fe::graphics::TextureHandle fe::RendererOpenGL::createTexture(const resource::Te
                                  "\nData format : %i",
                                  aligned_size.x,
                                  aligned_size.y,
-                                 static_cast<int>(texture.format));
+                                 static_cast<int>(texture.data_format));
             return 0; // TODO : provide fallbacks
         }
     }
 
     int32_t layer = it->second.get_free_layer();
 
-    glTextureSubImage3D(it->second.texture, 0, 0, 0, layer, texture.width, texture.height, 1, format, GL_UNSIGNED_BYTE, texture.bytes.get());
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+    glTextureSubImage3D(it->second.texture, 0, 0, 0, layer, texture.width, texture.height, 1, data_format, GL_UNSIGNED_BYTE, texture.bytes.get());
+
     return bucket_hash | static_cast<uint64_t>(layer);
 }
 

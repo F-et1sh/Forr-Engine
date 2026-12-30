@@ -47,13 +47,22 @@ namespace fe::resource {
         // RGBA - 4
         uint8_t components{};
 
-        enum class Format : std::uint8_t {
+        enum class InternalFormat : std::uint8_t {
+            RGBA8,
+            RGB8,
+            RG8,
+            R8,
+            SRGB8_ALPHA8,
+            SRGB8
+        };
+        enum class DataFormat : std::uint8_t {
             RGBA,
             RGB,
             RG,
             RED
         };
-        Format format{ Format::RGBA };
+        DataFormat     data_format{ DataFormat::RGBA };
+        InternalFormat internal_format{ InternalFormat::RGBA8 };
 
         SamplerState recommended_sampler_state{};
 
