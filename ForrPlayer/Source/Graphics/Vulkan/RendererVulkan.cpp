@@ -65,7 +65,7 @@ void fe::RendererVulkan::WriteParameter(graphics::ParameterHandle parameter_id, 
 void fe::RendererVulkan::DestroyParameter(graphics::ParameterHandle parameter_id) {
 }
 
-FORR_NODISCARD std::expected<fe::graphics::PipelineHandle, fe::graphics::PipelineCreationErrors> fe::RendererVulkan::CreatePipeline(const graphics::PipelineDesc& pipeline_desc) {
+std::expected<fe::graphics::PipelineHandle, fe::graphics::PipelineCreationErrors> fe::RendererVulkan::CreatePipeline(const graphics::PipelineDesc& pipeline_desc) {
     return {};
 }
 
@@ -75,7 +75,7 @@ void fe::RendererVulkan::BindPipeline(graphics::PipelineHandle pipeline_id) {
 void fe::RendererVulkan::DestroyPipeline(graphics::PipelineHandle pipeline_id) {
 }
 
-std::expected<fe::graphics::TextureBindlessHandle, fe::graphics::TextureBindlessHandleGettingErrors> fe::RendererVulkan::GetTextureBindlessHandle(graphics::TextureHandle texture_handle)const {
+std::expected<fe::TextureMetadata, fe::TextureMetadataCreatingError> fe::RendererVulkan::GetOrCreateTextureMetadata(fe::pointer<resource::Texture> texture_handle) const {
     return {};
 }
 

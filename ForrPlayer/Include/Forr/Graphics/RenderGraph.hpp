@@ -81,7 +81,7 @@ namespace fe {
         // TODO : remove
         ResourceManager& resource_manager;
         // TODO : remove
-        IRenderer&       renderer;
+        IRenderer& renderer;
 
         std::vector<render_graph::ImageBarrier> image_reads{};
         std::vector<render_graph::ImageBarrier> image_writes{};
@@ -266,8 +266,8 @@ namespace fe {
 
     // this structure is needed for the 'fe::RenderGraph::SetupResourceBindings()'
     struct RenderGraphBindings {
-        std::unordered_map<size_t, graphics::TextureHandle> image_bindings{};
-        std::unordered_map<size_t, graphics::BufferHandle>  buffer_bindings{};
+        std::unordered_map<size_t, fe::pointer<resource::Texture>> image_bindings{};
+        std::unordered_map<size_t, graphics::BufferHandle>         buffer_bindings{};
 
         RenderGraphBindings()  = default;
         ~RenderGraphBindings() = default;
@@ -616,7 +616,7 @@ namespace fe {
                 for (render_graph::ImageBarrier& image_barrier : render_pass.compiled_image_barriers) {
                     // temporary set 'storage_index' as this. Now it is broken, but we have to store this virtual index somehow;
                     // we will translate this 'storage_index' into the real id in 'fe::RenderGraph::SetupResourceBindings()' later
-                    image_barrier.handle.storage_index = graphics::TextureHandle::from_packed(hashed_to_virtual_map_dst[image_barrier.handle.hashed_name]); // be careful : hack
+                    image_barrier.handle.storage_index = fe::pointer<resource::Texture>::from_packed(hashed_to_virtual_map_dst[image_barrier.handle.hashed_name]); // be careful : hack
                 }
 
                 for (render_graph::BufferBarrier& buffer_barrier : render_pass.compiled_buffer_barriers) {

@@ -114,7 +114,7 @@ fe::RenderGraphCompileResult fe::RenderGraph::Compile() {
 
         for (auto& create_request : render_pass.image_create_requests) {
             fe::string_hash hashed_name         = create_request.handle.hashed_name;
-            create_request.handle.storage_index = graphics::TextureHandle::from_packed(hashed_to_virtual_map[hashed_name]); // be careful : hack
+            create_request.handle.storage_index = fe::pointer<resource::Texture>::from_packed(hashed_to_virtual_map[hashed_name]); // be careful : hack
             result.image_descs.emplace_back(create_request);
         }
 
@@ -158,11 +158,11 @@ fe::RenderGraphCompileResult fe::RenderGraph::Compile() {
             if (image_barrier.new_state == ResourceState::DEPTH_WRITE ||
                 image_barrier.new_state == ResourceState::DEPTH_READ) {
 
-                begin_command.depth_target     = graphics::TextureHandle::from_packed(image_barrier.handle.hashed_name); // be careful : hack
+                begin_command.depth_target     = fe::pointer<resource::Texture>::from_packed(image_barrier.handle.hashed_name); // be careful : hack
                 begin_command.has_depth_target = true;
             }
             else {
-                begin_command.color_targets[begin_command.color_targets_count++] = graphics::TextureHandle::from_packed(image_barrier.handle.hashed_name); // be careful : hack
+                begin_command.color_targets[begin_command.color_targets_count++] = fe::pointer<resource::Texture>::from_packed(image_barrier.handle.hashed_name); // be careful : hack
             }
         }
     }
@@ -220,7 +220,7 @@ void fe::RenderGraph::SetupResourceBindings(const RenderGraphBindings& bindings)
         for (size_t i = 0; i < begin_command.color_targets_count; i++) {
             graphics::TextureHandle& color_target_handle = begin_command.color_targets[i];
 
-            auto it = bindings.image_bindings.find(color_target_handle.packed()); // be careful : hack
+            auto it = bindings.image_bindings.find(color_target_handle); // be careful : hack
             if (it != bindings.image_bindings.end()) {
                 color_target_handle = it->second;
             }
@@ -231,7 +231,7 @@ void fe::RenderGraph::SetupResourceBindings(const RenderGraphBindings& bindings)
         }
 
         if (begin_command.has_depth_target) {
-            auto it = bindings.image_bindings.find(begin_command.depth_target.packed()); // be careful : hack
+            auto it = bindings.image_bindings.find(begin_command.depth_target); // be careful : hack
             if (it != bindings.image_bindings.end()) {
                 begin_command.depth_target = it->second;
             }

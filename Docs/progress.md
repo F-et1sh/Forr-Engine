@@ -10,6 +10,8 @@
 
 ### Done
     little fixes, the air-bug fixed
+    texture buckets with different sizes provided
+    'fe::IRenderer::GetOrCreateTextureMetadata()' added
 
 ### Problem
     -

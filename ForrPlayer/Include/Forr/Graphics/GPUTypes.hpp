@@ -64,6 +64,30 @@ namespace fe {
 
     inline static constexpr size_t MAX_COLOR_ATTACHMENTS = 16;
 
+    struct SamplerState {
+        enum class Format : std::uint8_t {
+            RGBA,
+            RGB,
+            RG,
+            RED
+        };
+        enum class Filter : std::uint8_t {
+            NEAREST,
+            LINEAR,
+        };
+        enum class Wrap : std::uint8_t {
+            CLAMP_TO_EDGE,
+            MIRRORED_REPEAT,
+            REPEAT
+        };
+
+        Filter filter{ Filter::LINEAR };
+        Filter mip_map_filter{ Filter::LINEAR };
+        Wrap   wrap_s{ Wrap::REPEAT };
+        Wrap   wrap_t{ Wrap::REPEAT };
+        Format format{ Format::RGBA };
+    };
+
     enum class RenderIndexType : uint8_t {
         UNSIGNED_BYTE,
         UNSIGNED_SHORT,
@@ -265,10 +289,7 @@ namespace fe {
         using PipelineHandle = fe::pointer<struct PipelineTag>; // a tag to define that this handle works with pipelines
 
         // this handle is shared between imported assets and render graph images
-        using TextureHandle = fe::pointer<struct TextureTag,
-                                          render_graph::resource_handle,
-                                          render_graph::resource_generation,
-                                          render_graph::resource_packed>;
+        using TextureHandle = uint64_t;
         // this handle is used only by render graph
         using BufferHandle = fe::pointer<struct BufferTag,
                                          render_graph::resource_handle,

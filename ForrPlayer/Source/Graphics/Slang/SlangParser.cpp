@@ -1167,13 +1167,7 @@ void fe::SlangParser::parseMemberRecursive(slang::TypeLayoutReflection* type_lay
 
             slang::TypeLayoutReflection* element_type_layout = type_layout->getElementTypeLayout();
             dst_reflected_data_node.array_size               = type_layout->getElementCount();
-
-            if (element_type_layout->getKind() == SlangKind::Struct) {
-                parse_recursive(element_type_layout, dst_reflected_data_node.members);
-            }
-            else {
-                SlangParser::mapScalar(element_type_layout, dst_reflected_data_node.type);
-            }
+            parseMemberRecursive(element_type_layout, dst_reflected_data_node.members.emplace_back().data);
         } break;
 
             // clang-format off

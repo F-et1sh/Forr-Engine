@@ -41,62 +41,13 @@ namespace fe::resource {
     //GUID guid{}; // for future serialization. TODO : move this to ResourceManager. TODO : provide UUID from Boost
 
     struct Texture {
-        enum class ColorSpace : std::uint8_t {
-            LINEAR,
-            SRGB
-        };
-        enum class InternalFormat : std::uint8_t {
-            RGBA8,
-            RGB8,
-            RG8,
-            R8,
-            SRGB8_ALPHA8,
-            SRGB8
-        };
-        enum class DataFormat : std::uint8_t {
-            RGBA,
-            RGB,
-            RG,
-            RED
-        };
-        enum class MinFilter : std::uint8_t {
-            NEAREST,
-            LINEAR,
-            NEAREST_MIPMAP_NEAREST,
-            LINEAR_MIPMAP_NEAREST,
-            NEAREST_MIPMAP_LINEAR,
-            LINEAR_MIPMAP_LINEAR
-        };
-        enum class MagFilter : std::uint8_t {
-            NEAREST,
-            LINEAR,
-        };
-        enum class Wrap : std::uint8_t {
-            CLAMP_TO_EDGE,
-            MIRRORED_REPEAT,
-            REPEAT
-        };
-        enum class Target : std::uint8_t {
-            TEXTURE_2D,
-            TEXTURE_3D,
-            // TODO : add more
-        };
-
         // R    - 1
         // RG   - 2
         // RGB  - 3
         // RGBA - 4
         uint8_t components{};
 
-        MinFilter min_filter{ MinFilter::LINEAR_MIPMAP_LINEAR };
-        MagFilter mag_filter{ MagFilter::LINEAR };
-        Wrap      wrap_s{ Wrap::REPEAT };
-        Wrap      wrap_t{ Wrap::REPEAT };
-
-        InternalFormat internal_format{};
-        DataFormat     data_format{};
-
-        Target target{ Target::TEXTURE_2D };
+        SamplerState recommended_sampler_state{};
 
         unsigned int width{};
         unsigned int height{};
@@ -135,6 +86,7 @@ namespace fe::resource {
         struct Sampler {
             std::size_t          offset{ std::numeric_limits<size_t>::max() };
             fe::pointer<Texture> texture_ptr{};
+            SamplerState         sampler_state_override{};
         };
 
         // this is needed to assign textures' data to the passing buffer
@@ -142,9 +94,6 @@ namespace fe::resource {
         //
         // buffer : [ data, data, null, data, null ]
         // samplers : [ offset 2, texture_ptr 0, offset 4, texture_ptr 2 ]
-        //
-        // then, in IRenderer it takes every sampler from 'samplers', creates its GPU analogue and assigns
-        // it to the 'buffer' of this material, according to 'offset' of the sampler
         std::vector<Sampler> samplers{};
         // this buffer contains all raw data you pass to the shader
         // this 'std::span' is stored in 'fe::ResourceStorage' like like the 'fe::resource::Material' itself
@@ -152,13 +101,6 @@ namespace fe::resource {
 
         // basically, render pass sets pipeline flags, but if there is a material - it can override them
         PipelineFlags pipeline_flags_override{};
-
-        // TODO : remove
-        // 
-        // this is now in 'RenderSystem'
-        //
-        // a flag do mark materials that needs to be updated ( update samplers )
-        //bool is_dirty{ true };
 
         Material()  = default;
         ~Material() = default;

@@ -31,37 +31,39 @@ fe::pointer<Texture> fe::TextureImporter::Import(ResourceManager& resource_manag
         return {};
     }
 
-    Texture::InternalFormat internal_format{};
-    Texture::DataFormat     data_format{};
+    SamplerState recommended_sampler_state{};
+
+    // most likely pixel art
+    if (width <= 256 && height <= 256) {
+        recommended_sampler_state.mip_map_filter = SamplerState::Filter::NEAREST;
+        recommended_sampler_state.filter = SamplerState::Filter::NEAREST;
+    }
 
     // clang-format off
     switch (components) {
-        case 4: internal_format = Texture::InternalFormat::RGBA8; data_format = Texture::DataFormat::RGBA; break;
-        case 3: internal_format = Texture::InternalFormat::RGB8 ; data_format = Texture::DataFormat::RGB ; break;
-        case 2: internal_format = Texture::InternalFormat::RG8  ; data_format = Texture::DataFormat::RG  ; break;
-        case 1: internal_format = Texture::InternalFormat::R8   ; data_format = Texture::DataFormat::RED ; break;
+        case 4: recommended_sampler_state.format = SamplerState::Format::RGBA; break;
+        case 3: recommended_sampler_state.format = SamplerState::Format::RGB ; break;
+        case 2: recommended_sampler_state.format = SamplerState::Format::RG  ; break;
+        case 1: recommended_sampler_state.format = SamplerState::Format::RED ; break;
         default:
-            fe::logging::error("STBI -> Unified. Failed to load a texture. Unsupported number of components %i. Using RGBA8 for internal format and RGBA for data format as default\nPath : %s", 
+            fe::logging::error("STBI -> Unified. Failed to load a texture. Unsupported number of components %i. Using RGBA for data format as default\nPath : %s", 
                 components, resource_full_path.generic_string().c_str());
-
-            internal_format = Texture::InternalFormat::RGBA8;
-            data_format = Texture::DataFormat::RGBA;
+            recommended_sampler_state.format = SamplerState::Format::RGBA;
     }
     // clang-format on
 
     Texture texture{};
-    texture.width           = width;
-    texture.height          = height;
-    texture.components      = components;
-    texture.internal_format = internal_format;
-    texture.data_format     = data_format;
+    texture.width                     = width;
+    texture.height                    = height;
+    texture.components                = components;
+    texture.recommended_sampler_state = recommended_sampler_state;
 
     size_t buffer_size = static_cast<size_t>(width) * height * components;
     texture.bytes      = std::make_unique<unsigned char[]>(buffer_size);
     texture.size       = buffer_size;
 
     // mip levels are skipped because I don't want to waste memory on it
-    // 
+    //
     //Texture::MipData& mip_level0 = texture.mip_levels.emplace_back();
     //mip_level0.offset            = 0;
     //mip_level0.size              = buffer_size;

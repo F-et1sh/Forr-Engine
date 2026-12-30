@@ -14,6 +14,7 @@
 #include <expected>
 #include <string>
 
+#include "Forr/Graphics/Shared.hpp"
 #include "Forr/Platform/IPlatformSystem.hpp"
 #include "Forr/ResourceManagement/ResourceManager.hpp"
 #include "RenderGraph.hpp"
@@ -63,6 +64,13 @@ namespace fe {
     // TODO : make it changeable dynamically and remove this
     constexpr inline static size_t MAX_CONCURRENT_FRAMES = 2;
 
+    // TODO : think about moving this somewhere else
+    enum class TextureMetadataCreatingError : uint8_t {
+        TEXTURE_RESOURCE_HANDLE_WAS_INVALID,
+        TEXTURE_RESOURCE_WAS_NULLPTR,
+        TEXTURE_BUCKET_WASNT_FOUND
+    };
+
     // if you want to add some variable here, use static method IRenderer::Create()
     // the member should be appended to the devired class, not here
     class FORR_API IRenderer {
@@ -84,7 +92,8 @@ namespace fe {
         // @brief create a buffer ( SSBO/UBO ) via its reflected data
         //
         // @returns fe::ParameterHandle is a variable that can be used in fe::IRenderer::BindBuffer() or fe::IRenderer::WriteParameter()
-        FORR_NODISCARD virtual std::expected<graphics::ParameterHandle, graphics::ParameterCreationErrors> CreateParameter(const graphics::ParameterDesc& parameter_desc) = 0;
+        FORR_NODISCARD virtual std::expected<graphics::ParameterHandle, graphics::ParameterCreationErrors>
+        CreateParameter(const graphics::ParameterDesc& parameter_desc) = 0;
         // @brief bind SSBO or UBO
         virtual void BindParameter(graphics::ParameterHandle parameter_id) = 0;
         // @brief write to SSBO or UBO
@@ -95,12 +104,14 @@ namespace fe {
         // @brief destroy SSBO or UBO
         virtual void DestroyParameter(graphics::ParameterHandle parameter_id) = 0;
 
-        FORR_NODISCARD virtual std::expected<graphics::PipelineHandle, graphics::PipelineCreationErrors> CreatePipeline(const graphics::PipelineDesc& pipeline_desc) = 0;
-        virtual void                                                                                     BindPipeline(graphics::PipelineHandle pipeline_id)          = 0;
-        virtual void                                                                                     DestroyPipeline(graphics::PipelineHandle pipeline_id)       = 0;
+        FORR_NODISCARD virtual std::expected<graphics::PipelineHandle, graphics::PipelineCreationErrors>
+                     CreatePipeline(const graphics::PipelineDesc& pipeline_desc) = 0;
+        virtual void BindPipeline(graphics::PipelineHandle pipeline_id)          = 0;
+        virtual void DestroyPipeline(graphics::PipelineHandle pipeline_id)       = 0;
 
-        FORR_NODISCARD virtual std::expected<graphics::TextureBindlessHandle, graphics::TextureBindlessHandleGettingErrors>
-        GetTextureBindlessHandle(graphics::TextureHandle texture_gpu_handle) const = 0;
+        // TODO : use a 'struct' with more info, instead of just 'enum class'
+        FORR_NODISCARD virtual std::expected<fe::TextureMetadata, TextureMetadataCreatingError>
+        GetOrCreateTextureMetadata(fe::pointer<resource::Texture> texture_handle) const = 0;
 
         virtual void BeginFrame()                                                   = 0;
         virtual void EndFrame(const render_graph::CommandList& render_command_list) = 0;

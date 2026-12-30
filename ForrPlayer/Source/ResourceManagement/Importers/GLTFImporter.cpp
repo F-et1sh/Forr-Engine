@@ -421,119 +421,121 @@ fe::pointer<fe::resource::Texture> fe::GLTFImporter::createTexture(ResourceManag
     const tinygltf::Image&   image   = model.images[texture.source];
     tinygltf::Sampler        sampler{};
 
-    resource::Texture::ColorSpace texture_color_space = resource::Texture::ColorSpace::LINEAR;
+    return {};
 
-    if (texture.sampler >= 0) {
-        sampler = model.samplers[texture.sampler];
-    }
-    else { // default settings
-        sampler.minFilter = TINYGLTF_TEXTURE_FILTER_LINEAR_MIPMAP_LINEAR;
-        sampler.magFilter = TINYGLTF_TEXTURE_FILTER_LINEAR;
-        sampler.wrapS     = TINYGLTF_TEXTURE_WRAP_REPEAT;
-        sampler.wrapT     = TINYGLTF_TEXTURE_WRAP_REPEAT;
-    }
+    //resource::Texture::ColorSpace texture_color_space = resource::Texture::ColorSpace::LINEAR;
 
-    Texture this_texture{};
+    //if (texture.sampler >= 0) {
+    //    sampler = model.samplers[texture.sampler];
+    //}
+    //else { // default settings
+    //    sampler.minFilter = TINYGLTF_TEXTURE_FILTER_LINEAR_MIPMAP_LINEAR;
+    //    sampler.magFilter = TINYGLTF_TEXTURE_FILTER_LINEAR;
+    //    sampler.wrapS     = TINYGLTF_TEXTURE_WRAP_REPEAT;
+    //    sampler.wrapT     = TINYGLTF_TEXTURE_WRAP_REPEAT;
+    //}
 
-    if (texture_color_space == Texture::ColorSpace::SRGB) {
-        if (image.component == 4) // number of color channels
-            this_texture.internal_format = Texture::InternalFormat::SRGB8_ALPHA8;
-        else
-            this_texture.internal_format = Texture::InternalFormat::SRGB8;
-    }
-    else {
-        // clang-format off
-        switch (image.component) { // number of color channels
-            case 4: this_texture.internal_format = Texture::InternalFormat::RGBA8; break;
-            case 3: this_texture.internal_format = Texture::InternalFormat::RGB8 ; break;
-            case 2: this_texture.internal_format = Texture::InternalFormat::RG8  ; break;
-            case 1: this_texture.internal_format = Texture::InternalFormat::R8   ; break;
-            default:
-                fe::logging::warning("tinygltf -> Unified. Unsupported components ( number of color channels ) %i for internal format. Using RGBA8 as default", image.component);
-                this_texture.internal_format = Texture::InternalFormat::RGBA8;
-        }
-        // clang-format on
-    }
+    //Texture this_texture{};
 
-    // clang-format off
-    switch (image.component) { // number of color channels
-        case 4: this_texture.data_format = Texture::DataFormat::RGBA; break;
-        case 3: this_texture.data_format = Texture::DataFormat::RGB ; break;
-        case 2: this_texture.data_format = Texture::DataFormat::RG  ; break;
-        case 1: this_texture.data_format = Texture::DataFormat::RED ; break;
-        default:
-            fe::logging::warning("tinygltf -> Unified. Unsupported components ( number of color channels ) %i for data format. Using RGBA as default", image.component);
-            this_texture.data_format = Texture::DataFormat::RGBA;
-    }
-    // clang-format on
+    //if (texture_color_space == Texture::ColorSpace::SRGB) {
+    //    if (image.component == 4) // number of color channels
+    //        this_texture.internal_format = Texture::InternalFormat::SRGB8_ALPHA8;
+    //    else
+    //        this_texture.internal_format = Texture::InternalFormat::SRGB8;
+    //}
+    //else {
+    //    // clang-format off
+    //    switch (image.component) { // number of color channels
+    //        case 4: this_texture.internal_format = Texture::InternalFormat::RGBA8; break;
+    //        case 3: this_texture.internal_format = Texture::InternalFormat::RGB8 ; break;
+    //        case 2: this_texture.internal_format = Texture::InternalFormat::RG8  ; break;
+    //        case 1: this_texture.internal_format = Texture::InternalFormat::R8   ; break;
+    //        default:
+    //            fe::logging::warning("tinygltf -> Unified. Unsupported components ( number of color channels ) %i for internal format. Using RGBA8 as default", image.component);
+    //            this_texture.internal_format = Texture::InternalFormat::RGBA8;
+    //    }
+    //    // clang-format on
+    //}
 
-    // clang-format off
-    switch (sampler.minFilter) {
-        case TINYGLTF_TEXTURE_FILTER_NEAREST               : this_texture.min_filter = Texture::MinFilter::NEAREST               ; break;
-        case TINYGLTF_TEXTURE_FILTER_LINEAR                : this_texture.min_filter = Texture::MinFilter::LINEAR                ; break;
-        case TINYGLTF_TEXTURE_FILTER_NEAREST_MIPMAP_NEAREST: this_texture.min_filter = Texture::MinFilter::NEAREST_MIPMAP_NEAREST; break;
-        case TINYGLTF_TEXTURE_FILTER_LINEAR_MIPMAP_NEAREST : this_texture.min_filter = Texture::MinFilter::LINEAR_MIPMAP_NEAREST ; break;
-        case TINYGLTF_TEXTURE_FILTER_NEAREST_MIPMAP_LINEAR : this_texture.min_filter = Texture::MinFilter::NEAREST_MIPMAP_LINEAR ; break;
-        case TINYGLTF_TEXTURE_FILTER_LINEAR_MIPMAP_LINEAR  : this_texture.min_filter = Texture::MinFilter::LINEAR_MIPMAP_LINEAR  ; break;
-        default:
-            this_texture.min_filter = Texture::MinFilter::LINEAR_MIPMAP_LINEAR;
-            fe::logging::warning("tinygltf -> Unified. Unsupported min filter %i. Using LINEAR_MIPMAP_LINEAR as default", sampler.minFilter);
-    }
-    // clang-format on
+    //// clang-format off
+    //switch (image.component) { // number of color channels
+    //    case 4: this_texture.data_format = Texture::DataFormat::RGBA; break;
+    //    case 3: this_texture.data_format = Texture::DataFormat::RGB ; break;
+    //    case 2: this_texture.data_format = Texture::DataFormat::RG  ; break;
+    //    case 1: this_texture.data_format = Texture::DataFormat::RED ; break;
+    //    default:
+    //        fe::logging::warning("tinygltf -> Unified. Unsupported components ( number of color channels ) %i for data format. Using RGBA as default", image.component);
+    //        this_texture.data_format = Texture::DataFormat::RGBA;
+    //}
+    //// clang-format on
 
-    // clang-format off
-    switch (sampler.magFilter) {
-        case TINYGLTF_TEXTURE_FILTER_NEAREST: this_texture.mag_filter = Texture::MagFilter::NEAREST; break;
-        case TINYGLTF_TEXTURE_FILTER_LINEAR : this_texture.mag_filter = Texture::MagFilter::LINEAR ; break;
-        default:
-            this_texture.mag_filter = Texture::MagFilter::LINEAR;
-            fe::logging::warning("tinygltf -> Unified. Unsupported mag filter %i. Using LINEAR as default", sampler.magFilter);
-    }
-    // clang-format on
+    //// clang-format off
+    //switch (sampler.minFilter) {
+    //    case TINYGLTF_TEXTURE_FILTER_NEAREST               : this_texture.min_filter = Texture::MinFilter::NEAREST               ; break;
+    //    case TINYGLTF_TEXTURE_FILTER_LINEAR                : this_texture.min_filter = Texture::MinFilter::LINEAR                ; break;
+    //    case TINYGLTF_TEXTURE_FILTER_NEAREST_MIPMAP_NEAREST: this_texture.min_filter = Texture::MinFilter::NEAREST_MIPMAP_NEAREST; break;
+    //    case TINYGLTF_TEXTURE_FILTER_LINEAR_MIPMAP_NEAREST : this_texture.min_filter = Texture::MinFilter::LINEAR_MIPMAP_NEAREST ; break;
+    //    case TINYGLTF_TEXTURE_FILTER_NEAREST_MIPMAP_LINEAR : this_texture.min_filter = Texture::MinFilter::NEAREST_MIPMAP_LINEAR ; break;
+    //    case TINYGLTF_TEXTURE_FILTER_LINEAR_MIPMAP_LINEAR  : this_texture.min_filter = Texture::MinFilter::LINEAR_MIPMAP_LINEAR  ; break;
+    //    default:
+    //        this_texture.min_filter = Texture::MinFilter::LINEAR_MIPMAP_LINEAR;
+    //        fe::logging::warning("tinygltf -> Unified. Unsupported min filter %i. Using LINEAR_MIPMAP_LINEAR as default", sampler.minFilter);
+    //}
+    //// clang-format on
 
-    // clang-format off
-    switch (sampler.wrapS) {
-        case TINYGLTF_TEXTURE_WRAP_CLAMP_TO_EDGE  : this_texture.wrap_s = Texture::Wrap::CLAMP_TO_EDGE  ; break;
-        case TINYGLTF_TEXTURE_WRAP_MIRRORED_REPEAT: this_texture.wrap_s = Texture::Wrap::MIRRORED_REPEAT; break;
-        case TINYGLTF_TEXTURE_WRAP_REPEAT         : this_texture.wrap_s = Texture::Wrap::REPEAT         ; break;
-        default:
-            this_texture.wrap_s = Texture::Wrap::REPEAT;
-            fe::logging::warning("tinygltf -> Unified. Unsupported wrap s %i. Using REPEAT as default", sampler.wrapS);
-    }
+    //// clang-format off
+    //switch (sampler.magFilter) {
+    //    case TINYGLTF_TEXTURE_FILTER_NEAREST: this_texture.mag_filter = Texture::MagFilter::NEAREST; break;
+    //    case TINYGLTF_TEXTURE_FILTER_LINEAR : this_texture.mag_filter = Texture::MagFilter::LINEAR ; break;
+    //    default:
+    //        this_texture.mag_filter = Texture::MagFilter::LINEAR;
+    //        fe::logging::warning("tinygltf -> Unified. Unsupported mag filter %i. Using LINEAR as default", sampler.magFilter);
+    //}
+    //// clang-format on
 
-    // clang-format off
-    switch (sampler.wrapT) {
-        case TINYGLTF_TEXTURE_WRAP_CLAMP_TO_EDGE  : this_texture.wrap_t = Texture::Wrap::CLAMP_TO_EDGE  ; break;
-        case TINYGLTF_TEXTURE_WRAP_MIRRORED_REPEAT: this_texture.wrap_t = Texture::Wrap::MIRRORED_REPEAT; break;
-        case TINYGLTF_TEXTURE_WRAP_REPEAT         : this_texture.wrap_t = Texture::Wrap::REPEAT         ; break;
-        default:
-            this_texture.wrap_t = Texture::Wrap::REPEAT;
-            fe::logging::warning("tinygltf -> Unified. Unsupported wrap t %i. Using REPEAT as default", sampler.wrapT);
-    }
-    // clang-format on
+    //// clang-format off
+    //switch (sampler.wrapS) {
+    //    case TINYGLTF_TEXTURE_WRAP_CLAMP_TO_EDGE  : this_texture.wrap_s = Texture::Wrap::CLAMP_TO_EDGE  ; break;
+    //    case TINYGLTF_TEXTURE_WRAP_MIRRORED_REPEAT: this_texture.wrap_s = Texture::Wrap::MIRRORED_REPEAT; break;
+    //    case TINYGLTF_TEXTURE_WRAP_REPEAT         : this_texture.wrap_s = Texture::Wrap::REPEAT         ; break;
+    //    default:
+    //        this_texture.wrap_s = Texture::Wrap::REPEAT;
+    //        fe::logging::warning("tinygltf -> Unified. Unsupported wrap s %i. Using REPEAT as default", sampler.wrapS);
+    //}
 
-    if (image.component == -1 ||
-        image.width == -1 ||
-        image.height == -1) {
-        fe::logging::error("tinygltf -> Unified. Failed to create a texture\nURI : %s", image.uri.c_str());
-        return {}; // TODO : think about fallbacks
-    }
+    //// clang-format off
+    //switch (sampler.wrapT) {
+    //    case TINYGLTF_TEXTURE_WRAP_CLAMP_TO_EDGE  : this_texture.wrap_t = Texture::Wrap::CLAMP_TO_EDGE  ; break;
+    //    case TINYGLTF_TEXTURE_WRAP_MIRRORED_REPEAT: this_texture.wrap_t = Texture::Wrap::MIRRORED_REPEAT; break;
+    //    case TINYGLTF_TEXTURE_WRAP_REPEAT         : this_texture.wrap_t = Texture::Wrap::REPEAT         ; break;
+    //    default:
+    //        this_texture.wrap_t = Texture::Wrap::REPEAT;
+    //        fe::logging::warning("tinygltf -> Unified. Unsupported wrap t %i. Using REPEAT as default", sampler.wrapT);
+    //}
+    //// clang-format on
 
-    this_texture.components = static_cast<uint8_t>(image.component);
-    this_texture.width      = image.width;
-    this_texture.height     = image.height;
-    this_texture.target     = Texture::Target::TEXTURE_2D; // TODO : for what this thing even needed ?
+    //if (image.component == -1 ||
+    //    image.width == -1 ||
+    //    image.height == -1) {
+    //    fe::logging::error("tinygltf -> Unified. Failed to create a texture\nURI : %s", image.uri.c_str());
+    //    return {}; // TODO : think about fallbacks
+    //}
 
-    size_t buffer_size = static_cast<size_t>(image.width) * image.height * image.component;
-    this_texture.bytes = std::make_unique<unsigned char[]>(buffer_size);
+    //this_texture.components = static_cast<uint8_t>(image.component);
+    //this_texture.width      = image.width;
+    //this_texture.height     = image.height;
+    //this_texture.target     = Texture::Target::TEXTURE_2D; // TODO : for what this thing even needed ?
 
-    if (!image.image.empty() && buffer_size == image.image.size()) {
-        std::copy(image.image.begin(), image.image.end(), this_texture.bytes.get());
-    }
-    else {
-        fe::logging::error("tinygltf -> Unified. Failed to create a texture\nURI : %s", image.uri.c_str());
-        return {}; // TODO : think about fallbacks
-    }
+    //size_t buffer_size = static_cast<size_t>(image.width) * image.height * image.component;
+    //this_texture.bytes = std::make_unique<unsigned char[]>(buffer_size);
+
+    //if (!image.image.empty() && buffer_size == image.image.size()) {
+    //    std::copy(image.image.begin(), image.image.end(), this_texture.bytes.get());
+    //}
+    //else {
+    //    fe::logging::error("tinygltf -> Unified. Failed to create a texture\nURI : %s", image.uri.c_str());
+    //    return {}; // TODO : think about fallbacks
+    //}
 
     // TODO : think about - Is this really so much needed ?
     // Texture::ColorSpace::SRGB <-> Texture::ColorSpace::LINEAR
@@ -570,7 +572,7 @@ fe::pointer<fe::resource::Texture> fe::GLTFImporter::createTexture(ResourceManag
     //    }
     //}
 
-    auto ptr = resource_manager.CreateResource(std::move(this_texture));
+    //auto ptr = resource_manager.CreateResource(std::move(this_texture));
 }
 
 #undef OPAQUE

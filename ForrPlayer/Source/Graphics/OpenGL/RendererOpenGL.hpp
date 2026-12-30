@@ -38,8 +38,6 @@ namespace fe {
                        ResourceManager&    resource_manager);
         ~RendererOpenGL() override;
 
-        void Texture2DArrayTestSandbox();
-
         RenderGraphBindings CreateRenderGraphResources(const RenderGraphCompileResult& compile_result) override;
 
         std::expected<graphics::ParameterHandle, graphics::ParameterCreationErrors>
@@ -56,8 +54,7 @@ namespace fe {
         void BeginFrame() override;
         void EndFrame(const render_graph::CommandList& render_command_list) override;
 
-        FORR_NODISCARD std::expected<graphics::TextureBindlessHandle, graphics::TextureBindlessHandleGettingErrors>
-                       GetTextureBindlessHandle(graphics::TextureHandle texture_gpu_handle) const override;
+        FORR_NODISCARD std::expected<fe::TextureMetadata, TextureMetadataCreatingError> GetOrCreateTextureMetadata(fe::pointer<resource::Texture> texture_handle) const override;
 
         void InitializeGPUResources() override;
 
@@ -101,8 +98,8 @@ namespace fe {
         // render targets' hash --> framebuffer
         std::unordered_map<uint64_t, gl::Framebuffer> m_FramebuffersCache{};
 
-        fe::typed_pointer_storage<OpenGLMesh, graphics::MeshHandle>                     m_Meshes{};
-        fe::typed_pointer_storage<OpenGLTexture, graphics::TextureHandle>               m_Textures{};
+        fe::typed_pointer_storage<OpenGLMesh, graphics::MeshHandle> m_Meshes{};
+        //fe::typed_pointer_storage<OpenGLTexture, graphics::TextureHandle>               m_Textures{};
         fe::typed_pointer_storage<OpenGLBuffer, graphics::BufferHandle>                 m_Buffers{};
         fe::typed_pointer_storage<OpenGLShaderParameterRing, graphics::ParameterHandle> m_Parameters{};
         fe::typed_pointer_storage<OpenGLPipeline, graphics::PipelineHandle>             m_Pipelines{};
@@ -110,7 +107,26 @@ namespace fe {
         // temp, testing new architecture
         fe::gl::Texture m_Texture2DArray{};
 
-        // hashed width and height --> texture 2D array
-        std::unordered_map<uint64_t, fe::gl::Texture> m_TextureBuckets{};
+        struct TextureBucket {
+            uint32_t width{};
+            uint32_t height{};
+            GLenum   format{};
+
+            fe::gl::Texture texture{};
+            int32_t         last_layer_index{};
+
+            int32_t get_free_layer() noexcept {
+                return last_layer_index++;
+            }
+
+            bool has_free_layer(int32_t max_array_texture_layers) const noexcept {
+                return last_layer_index < max_array_texture_layers;
+            }
+        };
+
+        // hash --> texture 2D array
+        std::unordered_map<uint64_t, TextureBucket> m_TextureBuckets{};
+        // texture resource handle --> texture metadata
+        mutable std::unordered_map<fe::pointer<resource::Texture>, fe::TextureMetadata> m_TextureMetadataCache{};
     };
 } // namespace fe

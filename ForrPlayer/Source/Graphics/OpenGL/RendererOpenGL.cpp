@@ -42,37 +42,12 @@ fe::RendererOpenGL::~RendererOpenGL() {
     glFinish();
 }
 
-void fe::RendererOpenGL::Texture2DArrayTestSandbox() {
-    constexpr int64_t size = 64;
-    constexpr int64_t cell = 8;
-
-    std::vector<int64_t> pixels(size * size);
-    const std::mdspan    image(pixels.data(), size, size);
-
-    const auto range = std::views::iota(0, size);
-    for (const auto [y, x] : std::views::cartesian_product(range, range)) {
-        const bool light = (x / cell + y / cell) % 2 == 0;
-        image[y, x]      = light ? 0xFFE8E8E8 : 0xFF505050;
-    }
-
-    GLuint opengl_texture_array_id_raw{};
-    glCreateTextures(GL_TEXTURE_2D_ARRAY, 1, &opengl_texture_array_id_raw);
-    glTextureStorage3D(opengl_texture_array_id_raw, 1, GL_RGBA8, size, size, 1);
-    glTextureSubImage3D(opengl_texture_array_id_raw, 0, 0, 0, 0, size, size, 1, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
-    glTextureParameteri(opengl_texture_array_id_raw, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-    glTextureParameteri(opengl_texture_array_id_raw, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-
-    fe::gl::Texture opengl_texture_array{ opengl_texture_array_id_raw };
-
-    glBindTextureUnit(0, opengl_texture_array);
-}
-
 fe::RenderGraphBindings fe::RendererOpenGL::CreateRenderGraphResources(const RenderGraphCompileResult& compile_result) {
     RenderGraphBindings bindings{};
     bindings.image_bindings.reserve(compile_result.image_descs.size());
 
     for (const render_graph::ImageDesc& image_desc : compile_result.image_descs) {
-        bindings.image_bindings[image_desc.handle.hashed_name] = this->createRenderGraphImage(image_desc);
+        bindings.image_bindings[image_desc.handle.hashed_name] = {};//this->createRenderGraphImage(image_desc);
     }
 
     for (const render_graph::BufferDesc& buffer_desc : compile_result.buffer_descs) {
@@ -343,9 +318,42 @@ void fe::RendererOpenGL::EndFrame(const render_graph::CommandList& render_comman
     m_CurrentFrame = (m_CurrentFrame + 1) % MAX_CONCURRENT_FRAMES;
 }
 
-std::expected<fe::graphics::TextureBindlessHandle, fe::graphics::TextureBindlessHandleGettingErrors>
-fe::RendererOpenGL::GetTextureBindlessHandle(graphics::TextureHandle texture_gpu_handle) const {
-    return { std::unexpected{ graphics::TextureBindlessHandleGettingErrors::BACKEND_DOESNT_SUPPORT_BINDLESS_TEXTURES } };
+std::expected<fe::TextureMetadata, fe::TextureMetadataCreatingError>
+fe::RendererOpenGL::GetOrCreateTextureMetadata(fe::pointer<resource::Texture> texture_handle) const {
+    auto cache_it = m_TextureMetadataCache.find(texture_handle);
+    if (cache_it != m_TextureMetadataCache.end()) {
+        return cache_it->second;
+    }
+
+    if (!texture_handle.is_valid()) {
+        return std::unexpected{ TextureMetadataCreatingError::TEXTURE_RESOURCE_HANDLE_WAS_INVALID };
+    }
+
+    auto* texture = m_ResourceManager.GetResource(texture_handle);
+    if (!texture) {
+        return std::unexpected{ TextureMetadataCreatingError::TEXTURE_RESOURCE_WAS_NULLPTR };
+    }
+
+    constexpr uint64_t LAYER_BITS  = 11;
+    constexpr uint64_t LAYER_MASK  = (1ULL << LAYER_BITS) - 1;
+    constexpr uint64_t BUCKET_MASK = ~LAYER_MASK;
+
+    uint64_t bucket_key = texture->gpu_handle & BUCKET_MASK;
+
+    auto it = m_TextureBuckets.find(bucket_key);
+    if (it == m_TextureBuckets.end()) {
+        return std::unexpected{ TextureMetadataCreatingError::TEXTURE_BUCKET_WASNT_FOUND };
+    }
+
+    auto bucket_unit = std::distance(m_TextureBuckets.begin(), it);
+
+    uint32_t layer = static_cast<uint32_t>(texture->gpu_handle & LAYER_MASK);
+
+    auto [inserted_it, _] = m_TextureMetadataCache.insert({ texture_handle,
+                                                            fe::TextureMetadata{ .bucket_unit = static_cast<unsigned int>(bucket_unit),
+                                                                                 .layer_index = layer,
+                                                                                 .uv_scale    = float2(texture->width, texture->height) / float2(it->second.width, it->second.height) } });
+    return inserted_it->second;
 }
 
 void fe::RendererOpenGL::InitializeGPUResources() {
@@ -423,7 +431,7 @@ GLuint fe::RendererOpenGL::createShaderProgramRaw(const shader::ProgramSources& 
         const char* glsl_text_ptr = reinterpret_cast<const char*>(source_code.data());
         GLint       length        = static_cast<GLint>(source_code.size());
         glShaderSource(opengl_shader, 1, &glsl_text_ptr, &length);
-        
+
         glCompileShader(opengl_shader);
 
         int result = 0;
@@ -456,73 +464,75 @@ GLuint fe::RendererOpenGL::createShaderProgramRaw(const shader::ProgramSources& 
 }
 
 fe::graphics::TextureHandle fe::RendererOpenGL::createRenderGraphImage(const render_graph::ImageDesc& image_desc) {
-    GLuint opengl_texture_raw{};
-    GLenum target{};
+    //GLuint opengl_texture_raw{};
+    //GLenum target{};
 
-    switch (image_desc.type) {
-        case render_graph::ImageType::IMAGE_TYPE_1D:
-            target = GL_TEXTURE_1D;
-            break;
-        case render_graph::ImageType::IMAGE_TYPE_2D:
-            target = GL_TEXTURE_2D;
-            break;
-        case render_graph::ImageType::IMAGE_TYPE_3D:
-            target = GL_TEXTURE_3D;
-            break;
-        default:
-            fe::logging::error("Unified RenderGraph -> OpenGL. Unsupported image type %i. Using GL_TEXTURE_2D as default", image_desc.type);
-            target = GL_TEXTURE_2D;
-    }
+    //switch (image_desc.type) {
+    //    case render_graph::ImageType::IMAGE_TYPE_1D:
+    //        target = GL_TEXTURE_1D;
+    //        break;
+    //    case render_graph::ImageType::IMAGE_TYPE_2D:
+    //        target = GL_TEXTURE_2D;
+    //        break;
+    //    case render_graph::ImageType::IMAGE_TYPE_3D:
+    //        target = GL_TEXTURE_3D;
+    //        break;
+    //    default:
+    //        fe::logging::error("Unified RenderGraph -> OpenGL. Unsupported image type %i. Using GL_TEXTURE_2D as default", image_desc.type);
+    //        target = GL_TEXTURE_2D;
+    //}
 
-    glCreateTextures(target, 1, &opengl_texture_raw);
-    glBindTexture(target, opengl_texture_raw);
+    //glCreateTextures(target, 1, &opengl_texture_raw);
+    //glBindTexture(target, opengl_texture_raw);
 
-    GLenum internal_format = GL_RGBA8;
-    GLenum data_format     = GL_RGBA;
-    GLenum data_type       = GL_UNSIGNED_BYTE;
+    //GLenum internal_format = GL_RGBA8;
+    //GLenum data_format     = GL_RGBA;
+    //GLenum data_type       = GL_UNSIGNED_BYTE;
 
-    // clang-format off
-    switch (image_desc.format) {
-        case render_graph::Format::RGBA8_UNORM       : internal_format = GL_RGBA8                ; data_format = GL_RGBA             ; data_type = GL_UNSIGNED_BYTE                  ; break;
-        case render_graph::Format::RGBA8_SRGB        : internal_format = GL_SRGB8_ALPHA8         ; data_format = GL_RGBA             ; data_type = GL_UNSIGNED_BYTE                  ; break;
-        case render_graph::Format::BGRA8_UNORM       : internal_format = GL_RGBA8                ; data_format = GL_BGRA             ; data_type = GL_UNSIGNED_BYTE                  ; break;
-        case render_graph::Format::RGBA16_SFLOAT     : internal_format = GL_RGBA16F              ; data_format = GL_RGBA             ; data_type = GL_FLOAT                          ; break;
-        case render_graph::Format::R11G11B10_SFLOAT  : internal_format = GL_R11F_G11F_B10F       ; data_format = GL_RGB              ; data_type = GL_FLOAT                          ; break;
-        case render_graph::Format::RG16_SFLOAT       : internal_format = GL_RG16F                ; data_format = GL_RG               ; data_type = GL_FLOAT                          ; break;
-        case render_graph::Format::R32_UINT          : internal_format = GL_R32UI                ; data_format = GL_RED_INTEGER      ; data_type = GL_UNSIGNED_INT                   ; break;
-        case render_graph::Format::R32_SFLOAT        : internal_format = GL_R32F                 ; data_format = GL_RED              ; data_type = GL_FLOAT                          ; break;
-        case render_graph::Format::D32_SFLOAT        : internal_format = GL_DEPTH_COMPONENT32F   ; data_format = GL_DEPTH_COMPONENT  ; data_type = GL_FLOAT                          ; break;
-        case render_graph::Format::D24_UNORM_S8_UINT : internal_format = GL_DEPTH24_STENCIL8     ; data_format = GL_DEPTH_STENCIL    ; data_type = GL_UNSIGNED_INT_24_8              ; break;
-        case render_graph::Format::D32_SFLOAT_S8_UINT: internal_format = GL_DEPTH32F_STENCIL8    ; data_format = GL_DEPTH_STENCIL    ; data_type = GL_FLOAT_32_UNSIGNED_INT_24_8_REV ; break;
-        
-        default:
-            fe::logging::warning("Unified RenderGraph -> OpenGL. Unsupported format %i. Using GL_RGBA8 as default", image_desc.format);
-    }
-    // clang-format on
+    //// clang-format off
+    //switch (image_desc.format) {
+    //    case render_graph::Format::RGBA8_UNORM       : internal_format = GL_RGBA8                ; data_format = GL_RGBA             ; data_type = GL_UNSIGNED_BYTE                  ; break;
+    //    case render_graph::Format::RGBA8_SRGB        : internal_format = GL_SRGB8_ALPHA8         ; data_format = GL_RGBA             ; data_type = GL_UNSIGNED_BYTE                  ; break;
+    //    case render_graph::Format::BGRA8_UNORM       : internal_format = GL_RGBA8                ; data_format = GL_BGRA             ; data_type = GL_UNSIGNED_BYTE                  ; break;
+    //    case render_graph::Format::RGBA16_SFLOAT     : internal_format = GL_RGBA16F              ; data_format = GL_RGBA             ; data_type = GL_FLOAT                          ; break;
+    //    case render_graph::Format::R11G11B10_SFLOAT  : internal_format = GL_R11F_G11F_B10F       ; data_format = GL_RGB              ; data_type = GL_FLOAT                          ; break;
+    //    case render_graph::Format::RG16_SFLOAT       : internal_format = GL_RG16F                ; data_format = GL_RG               ; data_type = GL_FLOAT                          ; break;
+    //    case render_graph::Format::R32_UINT          : internal_format = GL_R32UI                ; data_format = GL_RED_INTEGER      ; data_type = GL_UNSIGNED_INT                   ; break;
+    //    case render_graph::Format::R32_SFLOAT        : internal_format = GL_R32F                 ; data_format = GL_RED              ; data_type = GL_FLOAT                          ; break;
+    //    case render_graph::Format::D32_SFLOAT        : internal_format = GL_DEPTH_COMPONENT32F   ; data_format = GL_DEPTH_COMPONENT  ; data_type = GL_FLOAT                          ; break;
+    //    case render_graph::Format::D24_UNORM_S8_UINT : internal_format = GL_DEPTH24_STENCIL8     ; data_format = GL_DEPTH_STENCIL    ; data_type = GL_UNSIGNED_INT_24_8              ; break;
+    //    case render_graph::Format::D32_SFLOAT_S8_UINT: internal_format = GL_DEPTH32F_STENCIL8    ; data_format = GL_DEPTH_STENCIL    ; data_type = GL_FLOAT_32_UNSIGNED_INT_24_8_REV ; break;
+    //
+    //    default:
+    //        fe::logging::warning("Unified RenderGraph -> OpenGL. Unsupported format %i. Using GL_RGBA8 as default", image_desc.format);
+    //}
+    //// clang-format on
 
-    // clang-format off
-    switch (image_desc.type) {
-        case render_graph::ImageType::IMAGE_TYPE_1D: glTexImage1D(GL_TEXTURE_1D, 0, internal_format, image_desc.extent.x                                          , 0, data_format, data_type, nullptr); break;
-        case render_graph::ImageType::IMAGE_TYPE_2D: glTexImage2D(GL_TEXTURE_2D, 0, internal_format, image_desc.extent.x, image_desc.extent.y                     , 0, data_format, data_type, nullptr); break;
-        case render_graph::ImageType::IMAGE_TYPE_3D: glTexImage3D(GL_TEXTURE_3D, 0, internal_format, image_desc.extent.x, image_desc.extent.y, image_desc.extent.z, 0, data_format, data_type, nullptr); break;
-            default:
-            // already mentioned upper
-            glTexImage2D(GL_TEXTURE_2D, 0, internal_format, image_desc.extent.x, image_desc.extent.y, 0, data_format, data_type, nullptr);
-    }
-    // clang-format on
+    //// clang-format off
+    //switch (image_desc.type) {
+    //    case render_graph::ImageType::IMAGE_TYPE_1D: glTexImage1D(GL_TEXTURE_1D, 0, internal_format, image_desc.extent.x                                          , 0, data_format, data_type, nullptr); break;
+    //    case render_graph::ImageType::IMAGE_TYPE_2D: glTexImage2D(GL_TEXTURE_2D, 0, internal_format, image_desc.extent.x, image_desc.extent.y                     , 0, data_format, data_type, nullptr); break;
+    //    case render_graph::ImageType::IMAGE_TYPE_3D: glTexImage3D(GL_TEXTURE_3D, 0, internal_format, image_desc.extent.x, image_desc.extent.y, image_desc.extent.z, 0, data_format, data_type, nullptr); break;
+    //        default:
+    //        // already mentioned upper
+    //        glTexImage2D(GL_TEXTURE_2D, 0, internal_format, image_desc.extent.x, image_desc.extent.y, 0, data_format, data_type, nullptr);
+    //}
+    //// clang-format on
 
-    glTexParameteri(target, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-    glTexParameteri(target, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    //glTexParameteri(target, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    //glTexParameteri(target, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 
-    glTexParameteri(target, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-    glTexParameteri(target, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    //glTexParameteri(target, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    //glTexParameteri(target, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 
-    glBindTexture(target, 0);
+    //glBindTexture(target, 0);
 
-    OpenGLTexture opengl_texture{};
-    opengl_texture.texture.attach(opengl_texture_raw);
+    //OpenGLTexture opengl_texture{};
+    //opengl_texture.texture.attach(opengl_texture_raw);
 
-    return m_Textures.create(std::move(opengl_texture));
+    //return m_Textures.create(std::move(opengl_texture));
+
+    return {};
 }
 
 fe::graphics::BufferHandle fe::RendererOpenGL::createRenderGraphBuffer(const render_graph::BufferDesc& buffer_desc) {
@@ -542,107 +552,92 @@ fe::graphics::BufferHandle fe::RendererOpenGL::createRenderGraphBuffer(const ren
 }
 
 fe::graphics::TextureHandle fe::RendererOpenGL::createTexture(const resource::Texture& texture) {
-    if (!m_Texture2DArray) {
-        uint32_t aligned_width  = std::bit_ceil(texture.width);
-        uint32_t aligned_height = std::bit_ceil(texture.height);
+    constexpr static uint64_t FULL_SIZE       = 64;
+    constexpr static uint64_t WIDTH_SIZE      = 5;
+    constexpr static uint64_t HEIGHT_SIZE     = 5;
+    constexpr static uint64_t FORMAT_SIZE     = 3;
+    constexpr static uint64_t MIP_LEVELS_SIZE = 4;
+    constexpr static uint64_t PAGE_SIZE       = 4;
+    constexpr uint64_t        MAX_PAGES       = 1ULL << PAGE_SIZE;
 
-        // TODO : rewrite this code
+    GLint max_array_texture_layers{ 256 };
+    //glGetIntegerv(GL_MAX_ARRAY_TEXTURE_LAYERS, &max_array_texture_layers);
 
+    uint32_t aligned_width  = std::bit_ceil(texture.width);
+    uint32_t aligned_height = std::bit_ceil(texture.height);
+    uint32_t width_pow2     = std::bit_width(aligned_width) - 1;
+    uint32_t height_pow2    = std::bit_width(aligned_height) - 1;
+
+    GLenum format{};
+
+    // clang-format off
+    switch (texture.recommended_sampler_state.format) {
+        case fe::SamplerState::Format::RGBA: format = GL_RGBA; break;
+        case fe::SamplerState::Format::RGB : format = GL_RGB ; break;
+        case fe::SamplerState::Format::RG  : format = GL_RG  ; break;
+        case fe::SamplerState::Format::RED : format = GL_RED ; break;
+        default:
+            fe::logging::error("Unified -> OpenGL. Unsupported data format %i. Using GL_RGBA as default", texture.recommended_sampler_state.format);
+            format = GL_RGBA;
+    }
+    // clang-format on
+
+    auto hash_texture_parameters = [width_pow2, height_pow2](const resource::Texture& texture) -> uint64_t {
+        return (static_cast<uint64_t>(width_pow2) << (FULL_SIZE - WIDTH_SIZE)) |
+               (static_cast<uint64_t>(height_pow2) << (FULL_SIZE - WIDTH_SIZE - HEIGHT_SIZE)) |
+               (static_cast<uint64_t>(texture.recommended_sampler_state.format) << (FULL_SIZE - WIDTH_SIZE - HEIGHT_SIZE - FORMAT_SIZE)) |
+               (static_cast<uint64_t>(texture.mip_levels.size()) << (FULL_SIZE - WIDTH_SIZE - HEIGHT_SIZE - FORMAT_SIZE - MIP_LEVELS_SIZE));
+    };
+
+    auto create_texture_bucket = [&](uint64_t bucket_hash) -> auto {
         GLuint texture_array_id_raw{};
         glCreateTextures(GL_TEXTURE_2D_ARRAY, 1, &texture_array_id_raw);
-        glTextureStorage3D(texture_array_id_raw, 1, GL_RGBA8, 16, 16, 64);
+        glTextureStorage3D(texture_array_id_raw, texture.mip_levels.size(), format, aligned_width, aligned_height, max_array_texture_layers);
 
-        glTextureParameteri(texture_array_id_raw, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-        glTextureParameteri(texture_array_id_raw, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+        auto [inserted_it, _] = m_TextureBuckets.emplace(bucket_hash,
+                                                         TextureBucket{
+                                                             .width            = aligned_width,
+                                                             .height           = aligned_height,
+                                                             .format           = format,
+                                                             .texture          = fe::gl::Texture{ texture_array_id_raw },
+                                                             .last_layer_index = 0,
+                                                         });
+        return inserted_it;
+    };
 
-        m_Texture2DArray.attach(texture_array_id_raw);
+    uint64_t base_hash   = hash_texture_parameters(texture);
+    uint64_t bucket_hash = base_hash;
+
+    std::decay_t<decltype(m_TextureBuckets)>::iterator it{};
+    for (uint64_t page = 0; page < MAX_PAGES; page++) {
+        bucket_hash = base_hash | (page << (FULL_SIZE - WIDTH_SIZE - HEIGHT_SIZE - FORMAT_SIZE - MIP_LEVELS_SIZE - PAGE_SIZE));
+        it          = m_TextureBuckets.find(bucket_hash);
+
+        if (it == m_TextureBuckets.end()) {
+            it = create_texture_bucket(bucket_hash);
+            break;
+        }
+
+        if (it->second.has_free_layer(max_array_texture_layers)) {
+            break;
+        }
+
+        if (page == MAX_PAGES - 1) {
+            fe::logging::warning("Unified -> OpenGL. Out of bucket pages for texture with parameters :"
+                                 "\nAligned width : %i"
+                                 "\nAligned height : %i"
+                                 "\nData format : %i",
+                                 aligned_width,
+                                 aligned_height,
+                                 static_cast<int>(texture.recommended_sampler_state.format));
+            return 0; // TODO : provide fallbacks
+        }
     }
 
-    static size_t i{}; // temp
+    int32_t layer = it->second.get_free_layer();
 
-    glTextureSubImage3D(m_Texture2DArray.get(), 0, 0, 0, i++, texture.width, texture.height, 1, GL_RGBA, GL_UNSIGNED_BYTE, texture.bytes.get());
-
-    return {};
-
-    int min_filter{};
-    int mag_filter{};
-
-    int wrap_s{};
-    int wrap_t{};
-
-    GLenum internal_format{};
-    GLenum data_format{};
-
-    // clang-format off
-    switch (texture.min_filter) {
-        case resource::Texture::MinFilter::NEAREST               : min_filter = GL_NEAREST               ; break;
-        case resource::Texture::MinFilter::LINEAR                : min_filter = GL_LINEAR                ; break;
-        case resource::Texture::MinFilter::NEAREST_MIPMAP_NEAREST: min_filter = GL_NEAREST_MIPMAP_NEAREST; break;
-        case resource::Texture::MinFilter::LINEAR_MIPMAP_NEAREST : min_filter = GL_LINEAR_MIPMAP_NEAREST ; break;
-        case resource::Texture::MinFilter::NEAREST_MIPMAP_LINEAR : min_filter = GL_NEAREST_MIPMAP_LINEAR ; break;
-        case resource::Texture::MinFilter::LINEAR_MIPMAP_LINEAR  : min_filter = GL_LINEAR_MIPMAP_LINEAR  ; break;
-        default:
-            fe::logging::warning("Unified -> OpenGL. Unsupported min filter %i. Using GL_LINEAR as default", texture.min_filter);
-            min_filter = GL_LINEAR;
-    }
-
-    // clang-format off
-    switch (texture.mag_filter) {
-        case resource::Texture::MagFilter::NEAREST: mag_filter = GL_NEAREST; break;
-        case resource::Texture::MagFilter::LINEAR : mag_filter = GL_LINEAR ; break;
-        default:
-            fe::logging::warning("Unified -> OpenGL. Unsupported mag filter %i. Using GL_LINEAR as default", texture.mag_filter);
-            mag_filter = GL_LINEAR;
-    }
-    // clang-format on
-
-    // clang-format off
-    switch (texture.wrap_s) {
-        case resource::Texture::Wrap::CLAMP_TO_EDGE  : wrap_s = GL_CLAMP_TO_EDGE  ; break;
-        case resource::Texture::Wrap::MIRRORED_REPEAT: wrap_s = GL_MIRRORED_REPEAT; break;
-        case resource::Texture::Wrap::REPEAT         : wrap_s = GL_REPEAT         ; break;
-        default:
-            fe::logging::warning("Unified -> OpenGL. Unsupported wrap s %i. Using GL_REPEAT as default", texture.wrap_s);
-            wrap_s = GL_REPEAT;
-    }
-    // clang-format on
-
-    // clang-format off
-    switch (texture.wrap_t) {
-        case resource::Texture::Wrap::CLAMP_TO_EDGE  : wrap_t = GL_CLAMP_TO_EDGE  ; break;
-        case resource::Texture::Wrap::MIRRORED_REPEAT: wrap_t = GL_MIRRORED_REPEAT; break;
-        case resource::Texture::Wrap::REPEAT         : wrap_t = GL_REPEAT         ; break;
-        default:
-            fe::logging::warning("Unified -> OpenGL. Unsupported wrap t %i. Using GL_REPEAT as default", texture.wrap_t);
-            wrap_t = GL_REPEAT;
-    }
-    // clang-format on
-
-    // clang-format off
-    switch (texture.internal_format) {
-        case resource::Texture::InternalFormat::RGBA8       : internal_format = GL_RGBA8       ; break;
-        case resource::Texture::InternalFormat::RGB8        : internal_format = GL_RGB8        ; break;
-        case resource::Texture::InternalFormat::RG8         : internal_format = GL_RG8         ; break;
-        case resource::Texture::InternalFormat::R8          : internal_format = GL_R8          ; break;
-        case resource::Texture::InternalFormat::SRGB8_ALPHA8: internal_format = GL_SRGB8_ALPHA8; break;
-        case resource::Texture::InternalFormat::SRGB8       : internal_format = GL_SRGB8       ; break;
-        default:
-            fe::logging::error("Unified -> OpenGL. Unsupported internal format %i. Using GL_RGBA8 as default", texture.internal_format);
-            internal_format = GL_RGBA8;
-    }
-    // clang-format on
-
-    // clang-format off
-    switch (texture.data_format) {
-        case resource::Texture::DataFormat::RGBA: data_format = GL_RGBA; break;
-        case resource::Texture::DataFormat::RGB : data_format = GL_RGB ; break;
-        case resource::Texture::DataFormat::RG  : data_format = GL_RG  ; break;
-        case resource::Texture::DataFormat::RED : data_format = GL_RED ; break;
-        default:
-            fe::logging::error("Unified -> OpenGL. Unsupported data format %i. Using GL_RGBA as default", texture.data_format);
-            data_format = GL_RGBA;
-    }
-    // clang-format on
+    glTextureSubImage3D(it->second.texture, 0, 0, 0, layer, texture.width, texture.height, 1, format, GL_UNSIGNED_BYTE, texture.bytes.get());
+    return bucket_hash | static_cast<uint64_t>(layer);
 }
 
 GLuint instance_id_vbo{};
@@ -671,7 +666,7 @@ fe::graphics::MeshHandle fe::RendererOpenGL::createMesh(const resource::Model::M
 
     glNamedBufferStorage(vbo, mesh.vertices.size() * sizeof(Vertex), mesh.vertices.data(), 0);
     glNamedBufferStorage(ebo, mesh.indices.size() * sizeof(GLuint), mesh.indices.data(), 0);
-    
+
     constexpr GLuint VERTEX_BINDING_INDEX   = 0;
     constexpr GLuint INSTANCE_BINDING_INDEX = 1;
 
@@ -714,15 +709,15 @@ fe::graphics::MeshHandle fe::RendererOpenGL::createMesh(const resource::Model::M
 }
 
 void fe::RendererOpenGL::handleCommand(const render_graph::ImageBarrier& command) {
-    OpenGLTexture* opengl_texture = m_Textures.get(command.handle.storage_index);
-
-    if (!opengl_texture) {
-        fe::logging::error("Failed to process 'render_graph::BeginRenderPass' command. Couldn't find texture with handle %llu ( as packed )",
-                           command.handle.storage_index.packed());
-        return;
-    }
-
-    uint64_t texture_handle = opengl_texture->texture;
+    //OpenGLTexture* opengl_texture = m_Textures.get(command.handle.storage_index);
+    //
+    //if (!opengl_texture) {
+    //    fe::logging::error("Failed to process 'render_graph::BeginRenderPass' command. Couldn't find texture with handle %llu ( as packed )",
+    //                       command.handle.storage_index.packed());
+    //    return;
+    //}
+    //
+    //uint64_t texture_handle = opengl_texture->texture;
 
     if (command.new_state == ResourceState::SHADER_READ_ONLY) {
         //if (!glIsTextureHandleResidentARB(resident_id)) {
@@ -790,53 +785,53 @@ void fe::RendererOpenGL::handleCommand(const render_graph::BeginRenderPass& comm
         framebuffer_raw = it->second.get();
     }
     else {
-        glCreateFramebuffers(1, &framebuffer_raw);
-        glBindFramebuffer(GL_FRAMEBUFFER, framebuffer_raw);
+        //glCreateFramebuffers(1, &framebuffer_raw);
+        //glBindFramebuffer(GL_FRAMEBUFFER, framebuffer_raw);
 
-        for (size_t i = 0; i < command.color_targets_count; i++) {
-            graphics::TextureHandle texture_index  = command.color_targets[i];
-            OpenGLTexture*          opengl_texture = m_Textures.get(texture_index);
+        //for (size_t i = 0; i < command.color_targets_count; i++) {
+        //    graphics::TextureHandle texture_index  = command.color_targets[i];
+        //    OpenGLTexture*          opengl_texture = m_Textures.get(texture_index);
 
-            if (!opengl_texture) {
-                fe::logging::error("Failed to process 'render_graph::BeginRenderPass' command. Couldn't find color target ( texture ) with handle %llu ( as packed )",
-                                   texture_index.packed());
-                return;
-            }
+        //    if (!opengl_texture) {
+        //        fe::logging::error("Failed to process 'render_graph::BeginRenderPass' command. Couldn't find color target ( texture ) with handle %llu ( as packed )",
+        //                           texture_index.packed());
+        //        return;
+        //    }
 
-            glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0 + i, GL_TEXTURE_2D, opengl_texture->texture, 0);
-        }
+        //    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0 + i, GL_TEXTURE_2D, opengl_texture->texture, 0);
+        //}
 
-        if (command.has_depth_target) {
-            OpenGLTexture* opengl_texture = m_Textures.get(command.depth_target);
+        //if (command.has_depth_target) {
+        //    OpenGLTexture* opengl_texture = m_Textures.get(command.depth_target);
 
-            if (!opengl_texture) {
-                fe::logging::error("Failed to process 'render_graph::BeginRenderPass' command. Couldn't find depth target ( texture ) with handle %llu ( as packed )",
-                                   command.depth_target.packed());
-                return;
-            }
+        //    if (!opengl_texture) {
+        //        fe::logging::error("Failed to process 'render_graph::BeginRenderPass' command. Couldn't find depth target ( texture ) with handle %llu ( as packed )",
+        //                           command.depth_target.packed());
+        //        return;
+        //    }
 
-            glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, opengl_texture->texture, 0);
-        }
+        //    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, opengl_texture->texture, 0);
+        //}
 
-        std::vector<GLenum> attachments{};
+        //std::vector<GLenum> attachments{};
 
-        for (size_t i = 0; i < command.color_targets_count; i++) {
-            attachments.push_back(GL_COLOR_ATTACHMENT0 + i);
-        }
+        //for (size_t i = 0; i < command.color_targets_count; i++) {
+        //    attachments.push_back(GL_COLOR_ATTACHMENT0 + i);
+        //}
 
-        if (attachments.empty()) {
-            glDrawBuffer(GL_NONE);
-            glReadBuffer(GL_NONE);
-        }
-        else {
-            glDrawBuffers(static_cast<GLsizei>(attachments.size()), attachments.data());
-        }
+        //if (attachments.empty()) {
+        //    glDrawBuffer(GL_NONE);
+        //    glReadBuffer(GL_NONE);
+        //}
+        //else {
+        //    glDrawBuffers(static_cast<GLsizei>(attachments.size()), attachments.data());
+        //}
 
-        if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
-            fe::logging::error("Unified RenderGraph -> OpenGL. Framebuffer status is incomplete");
-        }
+        //if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
+        //    fe::logging::error("Unified RenderGraph -> OpenGL. Framebuffer status is incomplete");
+        //}
 
-        m_FramebuffersCache[framebuffer_hash] = std::move(gl::Framebuffer{ framebuffer_raw });
+        //m_FramebuffersCache[framebuffer_hash] = std::move(gl::Framebuffer{ framebuffer_raw });
     }
 
     glBindFramebuffer(GL_FRAMEBUFFER, framebuffer_raw);

@@ -49,3 +49,4 @@ fe::IRenderer::BuildSpecializedParameterDesc(const shader::ReflectedDescriptor& 
     }
     return *result_expected;
 }
+
