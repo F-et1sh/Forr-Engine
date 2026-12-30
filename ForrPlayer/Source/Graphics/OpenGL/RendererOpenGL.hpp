@@ -22,6 +22,61 @@
 namespace fe {
     class RendererOpenGL : public IRenderer {
     private:
+        struct BucketTexturesHasher {
+            constexpr static uint64_t FULL_SIZE = 64;
+
+            constexpr static uint64_t WIDTH_SIZE   = 5;
+            constexpr static uint64_t WIDTH_OFFSET = FULL_SIZE - WIDTH_SIZE;
+
+            constexpr static uint64_t HEIGHT_SIZE   = 5;
+            constexpr static uint64_t HEIGHT_OFFSET = FULL_SIZE - WIDTH_SIZE - HEIGHT_SIZE;
+
+            constexpr static uint64_t FORMAT_SIZE   = 3;
+            constexpr static uint64_t FORMAT_OFFSET = FULL_SIZE - WIDTH_SIZE - HEIGHT_SIZE - FORMAT_SIZE;
+
+            constexpr static uint64_t MIP_LEVELS_SIZE   = 4;
+            constexpr static uint64_t MIP_LEVELS_OFFSET = FULL_SIZE - WIDTH_SIZE - HEIGHT_SIZE - FORMAT_SIZE - MIP_LEVELS_SIZE;
+
+            constexpr static uint64_t PAGE_SIZE   = 4;
+            constexpr static uint64_t MAX_PAGES   = 1ULL << PAGE_SIZE;
+            constexpr static uint64_t PAGE_OFFSET = FULL_SIZE - WIDTH_SIZE - HEIGHT_SIZE - FORMAT_SIZE - MIP_LEVELS_SIZE - PAGE_SIZE;
+
+            constexpr static uint64_t LAYER_BITS  = 11;
+            constexpr static uint64_t LAYER_MASK  = (1ULL << LAYER_BITS) - 1;
+            constexpr static uint64_t BUCKET_MASK = ~LAYER_MASK;
+
+            // hash is a uint64_t, which is calculated like this :
+            //
+            // bits       5       5       3          4           4                     31                       11
+            // name     width   height  format   mip levels     page               unsed bits               layer index
+            //          |||||   |||||    |||       ||||         ||||    |------------------------------|    |||||||||||
+            // hash --> 00000   00000    000       0000         0000    00000000000000000000000000000000    00000000000
+            //
+            // TODO : some of the unsed bits are going to be used by the atlas logic
+
+            constexpr static glm::uvec2 get_aligned_size(uint32_t width, uint32_t height) noexcept {
+                return glm::uvec2{ std::bit_ceil(width), std::bit_ceil(height) };
+            }
+
+            constexpr static uint64_t hash_texture_parameters(glm::uvec2 aligned_size, resource::Texture::Format format, size_t mip_levels) noexcept {
+                int width_pow2  = std::bit_width(aligned_size.x) - 1;
+                int height_pow2 = std::bit_width(aligned_size.y) - 1;
+
+                return (static_cast<uint64_t>(width_pow2) << WIDTH_OFFSET) |
+                       (static_cast<uint64_t>(height_pow2) << HEIGHT_OFFSET) |
+                       (static_cast<uint64_t>(format) << FORMAT_OFFSET) |
+                       (static_cast<uint64_t>(mip_levels) << MIP_LEVELS_OFFSET);
+            };
+
+            constexpr static uint64_t get_bucket_key(graphics::TextureHandle gpu_handle) noexcept {
+                return gpu_handle & BUCKET_MASK;
+            }
+
+            constexpr static uint64_t get_texture_layer(graphics::TextureHandle gpu_handle) noexcept {
+                return gpu_handle & LAYER_MASK;
+            }
+        };
+
         struct FrameData {
             // Vulkan fence's analogue in OpenGL
             fe::gl::Sync                       sync{};
@@ -51,10 +106,14 @@ namespace fe {
         void           BindPipeline(graphics::PipelineHandle pipeline_id) override;
         void           DestroyPipeline(graphics::PipelineHandle pipeline_id) override;
 
+        void BindTextures(std::span<const fe::TextureBindingRequest> texture_binding_requests,
+                          graphics::ParameterHandle                  texture_metadata_parameter_handle) override;
+
         void BeginFrame() override;
         void EndFrame(const render_graph::CommandList& render_command_list) override;
 
-        FORR_NODISCARD std::expected<fe::TextureMetadata, TextureMetadataCreatingError> GetOrCreateTextureMetadata(fe::pointer<resource::Texture> texture_handle) const override;
+        FORR_NODISCARD std::expected<fe::TextureMetadata, TextureMetadataCreatingError> GetOrCreateTextureMetadata(fe::pointer<resource::Texture> texture_handle) override;
+        FORR_NODISCARD uint32_t                                                         GetOrCreateSamplerID(fe::SamplerState sampler_state) override;
 
         void InitializeGPUResources() override;
 
@@ -69,8 +128,6 @@ namespace fe {
 
         graphics::TextureHandle createTexture(const resource::Texture& texture);
         graphics::MeshHandle    createMesh(const resource::Model::Mesh& mesh);
-
-        GLuint getOrCreateSampler(fe::SamplerState sampler_state);
 
     private:
         void handleCommand(const render_graph::ImageBarrier& command);
@@ -124,9 +181,13 @@ namespace fe {
 
         // hash --> texture 2D array
         std::unordered_map<uint64_t, TextureBucket> m_TextureBuckets{};
+
+        std::vector<fe::TextureMetadata> m_TexturesMetadata{};
         // texture resource handle --> texture metadata
-        mutable std::unordered_map<fe::pointer<resource::Texture>, fe::TextureMetadata> m_TextureMetadataCache{};
-        // sampler state ( flags, settings ) --> sampler
-        std::unordered_map<fe::SamplerState, fe::gl::Sampler> m_Samplers{};
+        std::unordered_map<uint64_t, fe::TextureMetadata> m_TextureMetadataCache{};
+
+        std::vector<gl::Sampler> m_Samplers{};
+        // sampler state ( flags, settings ) --> sampler index in 'm_Samplers'
+        std::unordered_map<fe::SamplerState, uint32_t> m_SamplerCache{};
     };
 } // namespace fe

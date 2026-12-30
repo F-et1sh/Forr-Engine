@@ -80,6 +80,8 @@ namespace fe {
         Filter mip_map_filter{ Filter::LINEAR };
         Wrap   wrap_s{ Wrap::REPEAT };
         Wrap   wrap_t{ Wrap::REPEAT };
+
+        bool operator==(const SamplerState&)const noexcept = default;
     };
 
     enum class RenderIndexType : uint8_t {
@@ -302,6 +304,12 @@ namespace fe {
 
     } // namespace graphics
 
+    struct TextureBindingRequest {
+        graphics::TextureHandle gpu_handle{};
+        uint32_t                metadata_index{};
+        uint32_t                sampler_id{};
+    };
+
     struct RenderItem {
         fe::RenderMode render_mode{};
 
@@ -317,3 +325,12 @@ namespace fe {
         fe::graphics::MeshHandle     mesh_handle{};
     };
 } // namespace fe
+
+namespace std {
+    template<>
+    struct hash<fe::SamplerState> {
+        constexpr std::size_t operator()(const fe::SamplerState& sampler_state) const noexcept {
+            return std::hash<fe::SamplerState>{}(sampler_state);
+        }
+    };
+} // namespace std

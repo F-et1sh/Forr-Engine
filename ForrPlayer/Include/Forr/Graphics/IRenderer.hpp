@@ -111,7 +111,11 @@ namespace fe {
 
         // TODO : use a 'struct' with more info, instead of just 'enum class'
         FORR_NODISCARD virtual std::expected<fe::TextureMetadata, TextureMetadataCreatingError>
-        GetOrCreateTextureMetadata(fe::pointer<resource::Texture> texture_handle) const = 0;
+                                        GetOrCreateTextureMetadata(fe::pointer<resource::Texture> texture_handle) = 0;
+        FORR_NODISCARD virtual uint32_t GetOrCreateSamplerID(fe::SamplerState sampler_state)                      = 0;
+
+        virtual void BindTextures(std::span<const fe::TextureBindingRequest> texture_binding_requests,
+                                  graphics::ParameterHandle                  texture_metadata_parameter_handle) = 0;
 
         virtual void BeginFrame()                                                   = 0;
         virtual void EndFrame(const render_graph::CommandList& render_command_list) = 0;

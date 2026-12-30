@@ -37,18 +37,17 @@ namespace fe {
         SLANG_PUBLIC uint material_offset;
     };
 
-    SLANG_PUBLIC struct SpriteMaterialData {
-        SLANG_PUBLIC uint   texture_handle;
-        SLANG_PUBLIC float4 color;
+    SLANG_PUBLIC struct Sampler {
+        SLANG_PUBLIC uint texture_id;
+        SLANG_PUBLIC uint sampler_id;
     };
 
     SLANG_PUBLIC struct PBRMaterialData {
-        SLANG_PUBLIC uint2  albedo_handle;
-        SLANG_PUBLIC uint2  normal_handle;
-        SLANG_PUBLIC uint2  orm_handle;
-        SLANG_PUBLIC float4 base_color;
-        SLANG_PUBLIC float  roughness_factor;
-        SLANG_PUBLIC float  metallic_factor;
+        SLANG_PUBLIC Sampler albedo_handle;
+        SLANG_PUBLIC Sampler normal_handle;
+        SLANG_PUBLIC float4  base_color;
+        SLANG_PUBLIC float   roughness_factor;
+        SLANG_PUBLIC float   metallic_factor;
     };
 
     SLANG_PUBLIC struct TextureMetadata {

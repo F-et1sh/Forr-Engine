@@ -294,6 +294,60 @@ void fe::RendererOpenGL::DestroyPipeline(graphics::PipelineHandle pipeline_id) {
     m_Pipelines.destroy(pipeline_id);
 }
 
+void fe::RendererOpenGL::BindTextures(std::span<const fe::TextureBindingRequest> texture_binding_requests,
+                                      graphics::ParameterHandle                  texture_metadata_parameter_handle) {
+    if (texture_binding_requests.empty() || !texture_metadata_parameter_handle.is_valid()) {
+        return;
+    }
+
+    constexpr static uint64_t MAX_UNITS_COUNT = 16;
+
+    struct UnitSlot {
+        uint64_t bucket_hash = std::numeric_limits<uint64_t>::max();
+        uint32_t sampler_id  = std::numeric_limits<uint32_t>::max();
+    };
+
+    std::array<UnitSlot, MAX_UNITS_COUNT> units{};
+    uint32_t                              active_units = 0;
+
+    for (const auto& binding_request : texture_binding_requests) {
+        uint64_t bucket_hash = BucketTexturesHasher::get_bucket_key(binding_request.gpu_handle);
+
+        uint32_t assigned_unit = std::numeric_limits<uint32_t>::max();
+        for (uint32_t i = 0; i < active_units; i++) {
+            if (units[i].bucket_hash == bucket_hash &&
+                units[i].sampler_id == binding_request.sampler_id) {
+                assigned_unit = i;
+                break;
+            }
+        }
+
+        if (assigned_unit == std::numeric_limits<uint32_t>::max()) {
+            if (active_units >= MAX_UNITS_COUNT) {
+                fe::logging::error("Failed to bind textures in 'fe::RendererOpenGL::BindTextures()'. Too much active textures %i. Current limit is %llu",
+                                   active_units,
+                                   MAX_UNITS_COUNT);
+                break;
+            }
+            assigned_unit        = active_units++;
+            units[assigned_unit] = { bucket_hash, binding_request.sampler_id };
+
+            auto it = m_TextureBuckets.find(bucket_hash);
+
+            GLuint opengl_texture = it->second.texture;
+            GLuint opengl_sampler = m_Samplers[binding_request.sampler_id];
+
+            glBindTextureUnit(assigned_unit, opengl_texture);
+            glBindSampler(assigned_unit, opengl_sampler);
+        }
+
+        m_TexturesMetadata[binding_request.metadata_index].bucket_unit = assigned_unit;
+    }
+
+    this->BindParameter(texture_metadata_parameter_handle);
+    this->WriteParameter(texture_metadata_parameter_handle, std::as_bytes(std::span{ m_TexturesMetadata.data(), m_TexturesMetadata.size() }));
+}
+
 void fe::RendererOpenGL::BeginFrame() {
     if (m_FrameData[m_CurrentFrame].sync) {
         glClientWaitSync(m_FrameData[m_CurrentFrame].sync, GL_SYNC_FLUSH_COMMANDS_BIT, GL_TIMEOUT_IGNORED);
@@ -301,8 +355,6 @@ void fe::RendererOpenGL::BeginFrame() {
 
     m_FrameData[m_CurrentFrame].buffers_to_destroy.clear();
     m_FrameData[m_CurrentFrame].shader_programs_to_destory.clear();
-
-    glBindTextureUnit(0, m_Texture2DArray.get());
 }
 
 void fe::RendererOpenGL::EndFrame(const render_graph::CommandList& render_command_list) {
@@ -319,8 +371,8 @@ void fe::RendererOpenGL::EndFrame(const render_graph::CommandList& render_comman
 }
 
 std::expected<fe::TextureMetadata, fe::TextureMetadataCreatingError>
-fe::RendererOpenGL::GetOrCreateTextureMetadata(fe::pointer<resource::Texture> texture_handle) const {
-    auto cache_it = m_TextureMetadataCache.find(texture_handle);
+fe::RendererOpenGL::GetOrCreateTextureMetadata(fe::pointer<resource::Texture> texture_handle) {
+    auto cache_it = m_TextureMetadataCache.find(texture_handle.packed());
     if (cache_it != m_TextureMetadataCache.end()) {
         return cache_it->second;
     }
@@ -334,11 +386,7 @@ fe::RendererOpenGL::GetOrCreateTextureMetadata(fe::pointer<resource::Texture> te
         return std::unexpected{ TextureMetadataCreatingError::TEXTURE_RESOURCE_WAS_NULLPTR };
     }
 
-    constexpr uint64_t LAYER_BITS  = 11;
-    constexpr uint64_t LAYER_MASK  = (1ULL << LAYER_BITS) - 1;
-    constexpr uint64_t BUCKET_MASK = ~LAYER_MASK;
-
-    uint64_t bucket_key = texture->gpu_handle & BUCKET_MASK;
+    uint64_t bucket_key = BucketTexturesHasher::get_bucket_key(texture->gpu_handle);
 
     auto it = m_TextureBuckets.find(bucket_key);
     if (it == m_TextureBuckets.end()) {
@@ -347,13 +395,85 @@ fe::RendererOpenGL::GetOrCreateTextureMetadata(fe::pointer<resource::Texture> te
 
     auto bucket_unit = std::distance(m_TextureBuckets.begin(), it);
 
-    uint32_t layer = static_cast<uint32_t>(texture->gpu_handle & LAYER_MASK);
+    uint32_t layer = static_cast<uint32_t>(BucketTexturesHasher::get_texture_layer(texture->gpu_handle));
 
-    auto [inserted_it, _] = m_TextureMetadataCache.insert({ texture_handle,
+    auto [inserted_it, _] = m_TextureMetadataCache.insert({ texture_handle.packed(),
                                                             fe::TextureMetadata{ .bucket_unit = static_cast<unsigned int>(bucket_unit),
                                                                                  .layer_index = layer,
                                                                                  .uv_scale    = float2(texture->width, texture->height) / float2(it->second.width, it->second.height) } });
     return inserted_it->second;
+}
+
+uint32_t fe::RendererOpenGL::GetOrCreateSamplerID(fe::SamplerState sampler_state) {
+    auto it = m_SamplerCache.find(sampler_state);
+    if (it != m_SamplerCache.end()) {
+        return it->second;
+    }
+
+    gl::Sampler opengl_sampler{};
+
+    GLuint opengl_sampler_id_raw{};
+    glCreateSamplers(1, &opengl_sampler_id_raw);
+
+    auto get_mag_filter = [](fe::SamplerState::Filter filter) -> GLint {
+        switch (filter) {
+            case fe::SamplerState::Filter::NEAREST:
+                return GL_NEAREST;
+            case fe::SamplerState::Filter::LINEAR:
+                return GL_LINEAR;
+            case fe::SamplerState::Filter::NONE:
+                fe::logging::warning("Unified -> OpenGL. Got 'fe::SamplerState::Filter::NONE' as mag filter of texture. Setting 'GL_LINEAR' as default");
+                return GL_LINEAR;
+            default:
+                fe::logging::warning("Unified -> OpenGL. Unsupported filter %i. Setting 'GL_LINEAR' as default",
+                                     static_cast<int>(filter));
+                return GL_LINEAR;
+        }
+    };
+    auto get_min_filter = [](fe::SamplerState::Filter filter, fe::SamplerState::Filter mip_filter) -> GLint {
+        if (mip_filter == fe::SamplerState::Filter::NONE) {
+            return (filter == fe::SamplerState::Filter::NEAREST) ? GL_NEAREST : GL_LINEAR;
+        }
+
+        if (filter == fe::SamplerState::Filter::NEAREST) {
+            return (mip_filter == fe::SamplerState::Filter::NEAREST)
+                       ? GL_NEAREST_MIPMAP_NEAREST
+                       : GL_NEAREST_MIPMAP_LINEAR;
+        }
+
+        return (mip_filter == fe::SamplerState::Filter::NEAREST)
+                   ? GL_LINEAR_MIPMAP_NEAREST
+                   : GL_LINEAR_MIPMAP_LINEAR;
+    };
+    auto get_wrap = [](fe::SamplerState::Wrap wrap) -> GLint {
+        switch (wrap) {
+            case fe::SamplerState::Wrap::CLAMP_TO_EDGE:
+                return GL_CLAMP_TO_EDGE;
+            case fe::SamplerState::Wrap::MIRRORED_REPEAT:
+                return GL_MIRRORED_REPEAT;
+            case fe::SamplerState::Wrap::REPEAT:
+                return GL_REPEAT;
+            default:
+                fe::logging::warning("Unified -> OpenGL. Unsupported wrap %i. Setting 'GL_REPEAT' as default",
+                                     static_cast<int>(wrap));
+                return GL_REPEAT;
+        }
+        return GL_REPEAT;
+    };
+
+    glSamplerParameteri(opengl_sampler_id_raw, GL_TEXTURE_WRAP_S, get_wrap(sampler_state.wrap_s));
+    glSamplerParameteri(opengl_sampler_id_raw, GL_TEXTURE_WRAP_T, get_wrap(sampler_state.wrap_t));
+    glSamplerParameteri(opengl_sampler_id_raw, GL_TEXTURE_MAG_FILTER, get_mag_filter(sampler_state.filter));
+    glSamplerParameteri(opengl_sampler_id_raw, GL_TEXTURE_MIN_FILTER, get_min_filter(sampler_state.filter, sampler_state.mip_map_filter));
+    glSamplerParameterf(opengl_sampler_id_raw, GL_TEXTURE_MAX_ANISOTROPY_EXT, 16.0f); // TODO : do something with this
+
+    opengl_sampler.attach(opengl_sampler_id_raw);
+
+    const uint32_t id = static_cast<uint32_t>(m_Samplers.size());
+    m_Samplers.push_back(std::move(opengl_sampler));
+    m_SamplerCache.emplace(sampler_state, id);
+
+    return id;
 }
 
 void fe::RendererOpenGL::InitializeGPUResources() {
@@ -552,21 +672,10 @@ fe::graphics::BufferHandle fe::RendererOpenGL::createRenderGraphBuffer(const ren
 }
 
 fe::graphics::TextureHandle fe::RendererOpenGL::createTexture(const resource::Texture& texture) {
-    constexpr static uint64_t FULL_SIZE       = 64;
-    constexpr static uint64_t WIDTH_SIZE      = 5;
-    constexpr static uint64_t HEIGHT_SIZE     = 5;
-    constexpr static uint64_t FORMAT_SIZE     = 3;
-    constexpr static uint64_t MIP_LEVELS_SIZE = 4;
-    constexpr static uint64_t PAGE_SIZE       = 4;
-    constexpr uint64_t        MAX_PAGES       = 1ULL << PAGE_SIZE;
-
     GLint max_array_texture_layers{ 256 };
     //glGetIntegerv(GL_MAX_ARRAY_TEXTURE_LAYERS, &max_array_texture_layers);
 
-    uint32_t aligned_width  = std::bit_ceil(texture.width);
-    uint32_t aligned_height = std::bit_ceil(texture.height);
-    uint32_t width_pow2     = std::bit_width(aligned_width) - 1;
-    uint32_t height_pow2    = std::bit_width(aligned_height) - 1;
+    auto aligned_size = BucketTexturesHasher::get_aligned_size(texture.width, texture.height);
 
     GLenum format{};
 
@@ -582,22 +691,15 @@ fe::graphics::TextureHandle fe::RendererOpenGL::createTexture(const resource::Te
     }
     // clang-format on
 
-    auto hash_texture_parameters = [width_pow2, height_pow2](const resource::Texture& texture) -> uint64_t {
-        return (static_cast<uint64_t>(width_pow2) << (FULL_SIZE - WIDTH_SIZE)) |
-               (static_cast<uint64_t>(height_pow2) << (FULL_SIZE - WIDTH_SIZE - HEIGHT_SIZE)) |
-               (static_cast<uint64_t>(texture.format) << (FULL_SIZE - WIDTH_SIZE - HEIGHT_SIZE - FORMAT_SIZE)) |
-               (static_cast<uint64_t>(texture.mip_levels.size()) << (FULL_SIZE - WIDTH_SIZE - HEIGHT_SIZE - FORMAT_SIZE - MIP_LEVELS_SIZE));
-    };
-
     auto create_texture_bucket = [&](uint64_t bucket_hash) -> auto {
         GLuint texture_array_id_raw{};
         glCreateTextures(GL_TEXTURE_2D_ARRAY, 1, &texture_array_id_raw);
-        glTextureStorage3D(texture_array_id_raw, texture.mip_levels.size(), format, aligned_width, aligned_height, max_array_texture_layers);
+        glTextureStorage3D(texture_array_id_raw, texture.mip_levels.size(), format, aligned_size.x, aligned_size.y, max_array_texture_layers);
 
         auto [inserted_it, _] = m_TextureBuckets.emplace(bucket_hash,
                                                          TextureBucket{
-                                                             .width            = aligned_width,
-                                                             .height           = aligned_height,
+                                                             .width            = aligned_size.x,
+                                                             .height           = aligned_size.y,
                                                              .format           = format,
                                                              .texture          = fe::gl::Texture{ texture_array_id_raw },
                                                              .last_layer_index = 0,
@@ -605,12 +707,12 @@ fe::graphics::TextureHandle fe::RendererOpenGL::createTexture(const resource::Te
         return inserted_it;
     };
 
-    uint64_t base_hash   = hash_texture_parameters(texture);
+    uint64_t base_hash   = BucketTexturesHasher::hash_texture_parameters(aligned_size, texture.format, texture.mip_levels.size());
     uint64_t bucket_hash = base_hash;
 
     std::decay_t<decltype(m_TextureBuckets)>::iterator it{};
-    for (uint64_t page = 0; page < MAX_PAGES; page++) {
-        bucket_hash = base_hash | (page << (FULL_SIZE - WIDTH_SIZE - HEIGHT_SIZE - FORMAT_SIZE - MIP_LEVELS_SIZE - PAGE_SIZE));
+    for (uint64_t page = 0; page < BucketTexturesHasher::MAX_PAGES; page++) {
+        bucket_hash = base_hash | (page << BucketTexturesHasher::PAGE_OFFSET);
         it          = m_TextureBuckets.find(bucket_hash);
 
         if (it == m_TextureBuckets.end()) {
@@ -622,13 +724,13 @@ fe::graphics::TextureHandle fe::RendererOpenGL::createTexture(const resource::Te
             break;
         }
 
-        if (page == MAX_PAGES - 1) {
+        if (page == BucketTexturesHasher::MAX_PAGES - 1) {
             fe::logging::warning("Unified -> OpenGL. Out of bucket pages for texture with parameters :"
                                  "\nAligned width : %i"
                                  "\nAligned height : %i"
                                  "\nData format : %i",
-                                 aligned_width,
-                                 aligned_height,
+                                 aligned_size.x,
+                                 aligned_size.y,
                                  static_cast<int>(texture.format));
             return 0; // TODO : provide fallbacks
         }
@@ -706,78 +808,6 @@ fe::graphics::MeshHandle fe::RendererOpenGL::createMesh(const resource::Model::M
     opengl_mesh.ebo.attach(ebo);
 
     return m_Meshes.create(std::move(opengl_mesh));
-}
-
-GLuint fe::RendererOpenGL::getOrCreateSampler(fe::SamplerState sampler_state) {
-    auto it = m_Samplers.find(sampler_state);
-    if (it != m_Samplers.end()) {
-        return it->second;
-    }
-
-    gl::Sampler opengl_sampler{};
-
-    GLuint opengl_sampler_id_raw{};
-    glCreateSamplers(1, &opengl_sampler_id_raw);
-
-    auto get_mag_filter = [](fe::SamplerState::Filter filter) -> GLint {
-        switch (filter) {
-            case fe::SamplerState::Filter::NEAREST:
-                return GL_NEAREST;
-            case fe::SamplerState::Filter::LINEAR:
-                return GL_LINEAR;
-            case fe::SamplerState::Filter::NONE:
-                fe::logging::warning("Unified -> OpenGL. Got 'fe::SamplerState::Filter::NONE' as mag filter of texture. Setting 'GL_LINEAR' as default");
-                return GL_LINEAR;
-            default:
-                fe::logging::warning("Unified -> OpenGL. Unsupported filter %i. Setting 'GL_LINEAR' as default",
-                                     static_cast<int>(filter));
-                return GL_LINEAR;
-        }
-    };
-
-    auto get_min_filter = [](fe::SamplerState::Filter filter, fe::SamplerState::Filter mip_filter) -> GLint {
-        if (mip_filter == fe::SamplerState::Filter::NONE) {
-            return (filter == fe::SamplerState::Filter::NEAREST) ? GL_NEAREST : GL_LINEAR;
-        }
-
-        if (filter == fe::SamplerState::Filter::NEAREST) {
-            return (mip_filter == fe::SamplerState::Filter::NEAREST)
-                       ? GL_NEAREST_MIPMAP_NEAREST
-                       : GL_NEAREST_MIPMAP_LINEAR;
-        }
-
-        return (mip_filter == fe::SamplerState::Filter::NEAREST)
-                   ? GL_LINEAR_MIPMAP_NEAREST
-                   : GL_LINEAR_MIPMAP_LINEAR;
-    };
-
-    auto get_wrap = [](fe::SamplerState::Wrap wrap) -> GLint {
-        switch (wrap) {
-            case fe::SamplerState::Wrap::CLAMP_TO_EDGE:
-                return GL_CLAMP_TO_EDGE;
-            case fe::SamplerState::Wrap::MIRRORED_REPEAT:
-                return GL_MIRRORED_REPEAT;
-            case fe::SamplerState::Wrap::REPEAT:
-                return GL_REPEAT;
-            default:
-                fe::logging::warning("Unified -> OpenGL. Unsupported wrap %i. Setting 'GL_REPEAT' as default",
-                                     static_cast<int>(wrap));
-                return GL_REPEAT;
-        }
-        return GL_REPEAT;
-    };
-
-    glSamplerParameteri(opengl_sampler_id_raw, GL_TEXTURE_WRAP_S, get_wrap(sampler_state.wrap_s));
-    glSamplerParameteri(opengl_sampler_id_raw, GL_TEXTURE_WRAP_T, get_wrap(sampler_state.wrap_t));
-    glSamplerParameteri(opengl_sampler_id_raw, GL_TEXTURE_MAG_FILTER, get_mag_filter(sampler_state.filter));
-    glSamplerParameteri(opengl_sampler_id_raw, GL_TEXTURE_MIN_FILTER, get_min_filter(sampler_state.filter, sampler_state.mip_map_filter));
-    glSamplerParameterf(opengl_sampler_id_raw, GL_TEXTURE_MAX_ANISOTROPY_EXT, 16.0f); // TODO : do something with this
-
-    opengl_sampler.attach(opengl_sampler_id_raw);
-
-    m_Samplers.insert({ sampler_state, std::move(opengl_sampler) });
-
-    return opengl_sampler_id_raw;
 }
 
 void fe::RendererOpenGL::handleCommand(const render_graph::ImageBarrier& command) {

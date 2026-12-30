@@ -13,6 +13,8 @@
     texture buckets with different sizes provided
     'fe::IRenderer::GetOrCreateTextureMetadata()' added
     'fe::RendererOpenGL::getOrCreateSampler()' added
+    'fe::IRenderer::GetOrCreateSamplerID()' added
+    'fe::IRenderer::BindTextures()' added
 
 ### Problem
     -
