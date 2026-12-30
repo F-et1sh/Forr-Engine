@@ -392,12 +392,9 @@ uint32_t fe::RendererOpenGL::GetOrCreateTextureMetadataID(fe::pointer<resource::
         return 0; // TODO : provide fallbacks
     }
 
-    auto bucket_unit = std::distance(m_TextureBuckets.begin(), it);
-
-    uint32_t layer = static_cast<uint32_t>(BucketTexturesHasher::get_texture_layer(texture->gpu_handle));
-
-    const uint32_t id = static_cast<uint32_t>(m_TextureBuckets.size());
-    m_TexturesMetadata.push_back(fe::TextureMetadata{ .bucket_unit = static_cast<unsigned int>(bucket_unit),
+    uint32_t       layer = static_cast<uint32_t>(BucketTexturesHasher::get_texture_layer(texture->gpu_handle));
+    const uint32_t id    = static_cast<uint32_t>(m_TexturesMetadata.size());
+    m_TexturesMetadata.push_back(fe::TextureMetadata{ .bucket_unit = {}, // this will be set in 'fe::RendererOpenGL::BindTextures()'
                                                       .layer_index = layer,
                                                       .uv_scale    = float2(texture->width, texture->height) / float2(it->second.width, it->second.height) });
     m_TextureMetadataCache.emplace(texture_handle.packed(), id);
