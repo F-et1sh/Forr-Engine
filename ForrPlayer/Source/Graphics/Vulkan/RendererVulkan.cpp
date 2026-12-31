@@ -48,6 +48,12 @@ fe::RendererVulkan::~RendererVulkan() {
     vkDeviceWaitIdle(m_Device);
 }
 
+void fe::RendererVulkan::StartShadowPassTemp() {
+}
+
+void fe::RendererVulkan::EndShadowPassTemp() {
+}
+
 fe::RenderGraphBindings fe::RendererVulkan::CreateRenderGraphResources(const RenderGraphCompileResult& compile_result) {
     return {};
 }
