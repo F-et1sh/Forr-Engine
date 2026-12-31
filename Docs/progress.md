@@ -9,6 +9,7 @@
 
 ### Done
     'fe::IRenderer::StartShadowPassTemp()'/'fe::IRenderer::EndShadowPassTemp()' added
+    'fe::IRenderer::HandleRenderCommands()' and 'fe::IRenderer::EndFrame()' are different methods now
 
 ### Problem
     -

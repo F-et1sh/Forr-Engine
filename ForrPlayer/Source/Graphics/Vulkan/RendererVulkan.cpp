@@ -144,7 +144,11 @@ void fe::RendererVulkan::BeginFrame() {
     vkCmdSetScissor(command_buffer, 0, 1, &scissor);
 }
 
-void fe::RendererVulkan::EndFrame(const render_graph::CommandList& render_command_list) {
+void fe::RendererVulkan::HandleRenderCommands(const render_graph::CommandList & render_command_list)
+{
+}
+
+void fe::RendererVulkan::EndFrame() {
     //this->handleRenderQueue(render_packet);
 
     const VkCommandBuffer command_buffer = m_FrameData[m_CurrentFrame].command_buffer;

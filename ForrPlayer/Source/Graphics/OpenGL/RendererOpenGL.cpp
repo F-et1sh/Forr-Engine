@@ -401,9 +401,11 @@ void fe::RendererOpenGL::BeginFrame() {
     m_FrameData[m_CurrentFrame].shader_programs_to_destory.clear();
 }
 
-void fe::RendererOpenGL::EndFrame(const render_graph::CommandList& render_command_list) {
+void fe::RendererOpenGL::HandleRenderCommands(const render_graph::CommandList& render_command_list) {
     render_command_list.handle_all([&](const auto& command) { this->handleCommand(command); });
+}
 
+void fe::RendererOpenGL::EndFrame() {
     glfwSwapBuffers(m_GLFWwindow);
 
     m_FrameData[m_CurrentFrame].sync.reset();

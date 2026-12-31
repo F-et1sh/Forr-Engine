@@ -84,7 +84,7 @@ namespace fe {
                                                                 ResourceManager&    resource_manager);
         // temp
         virtual void StartShadowPassTemp() = 0;
-        virtual void EndShadowPassTemp() = 0;
+        virtual void EndShadowPassTemp()   = 0;
 
         FORR_NODISCARD virtual RenderGraphBindings CreateRenderGraphResources(const RenderGraphCompileResult& compile_result) = 0;
 
@@ -118,8 +118,9 @@ namespace fe {
         virtual void BindTextures(std::span<const fe::TextureBindingRequest> texture_binding_requests,
                                   graphics::ParameterHandle                  texture_metadata_parameter_handle) = 0;
 
-        virtual void BeginFrame()                                                   = 0;
-        virtual void EndFrame(const render_graph::CommandList& render_command_list) = 0;
+        virtual void BeginFrame()                                                               = 0;
+        virtual void HandleRenderCommands(const render_graph::CommandList& render_command_list) = 0;
+        virtual void EndFrame()                                                                 = 0;
 
         // TODO : remove this. It should work other way
         virtual void InitializeGPUResources() = 0;

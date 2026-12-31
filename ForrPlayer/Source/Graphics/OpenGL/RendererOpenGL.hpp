@@ -113,7 +113,8 @@ namespace fe {
                           graphics::ParameterHandle                  texture_metadata_parameter_handle) override;
 
         void BeginFrame() override;
-        void EndFrame(const render_graph::CommandList& render_command_list) override;
+        void HandleRenderCommands(const render_graph::CommandList& render_command_list) override;
+        void EndFrame() override;
 
         FORR_NODISCARD uint32_t GetOrCreateTextureMetadataID(fe::pointer<resource::Texture> texture_handle) override;
         FORR_NODISCARD uint32_t GetOrCreateSamplerID(fe::SamplerState sampler_state) override;
