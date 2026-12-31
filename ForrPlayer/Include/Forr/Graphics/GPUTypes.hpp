@@ -39,15 +39,6 @@ namespace fe {
         //glm::u16vec4 joints{};
         //glm::vec4    weights{};
         //glm::vec4    tangent{};
-
-        Vertex(const glm::vec3& position)
-            : position(position) {}
-
-        Vertex(const glm::vec3& position, const glm::vec3& normal)
-            : position(position), normal(normal) {}
-
-        Vertex()  = default;
-        ~Vertex() = default;
     };
 
     using Index = uint32_t; // convert all to uint32_t ( at least for now )
