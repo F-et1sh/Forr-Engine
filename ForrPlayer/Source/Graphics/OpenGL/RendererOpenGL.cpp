@@ -911,44 +911,44 @@ void fe::RendererOpenGL::handleCommand(const render_graph::BufferBarrier& comman
 }
 
 void fe::RendererOpenGL::handleCommand(const render_graph::BeginRenderPass& command) {
-    if (command.is_to_screen) {
-        glBindFramebuffer(GL_FRAMEBUFFER, 0);
-
-        glViewport(command.viewport.offset.x,
-                   command.viewport.offset.y,
-                   command.viewport.extent.x,
-                   command.viewport.extent.y);
-
-        GLbitfield clear_mask{};
-        if (command.is_clears_color) {
-            glClearColor(command.clear_color_value.r,
-                         command.clear_color_value.g,
-                         command.clear_color_value.b,
-                         command.clear_color_value.a);
-            clear_mask |= GL_COLOR_BUFFER_BIT;
-        }
-
-        if (command.is_clears_depth) {
-            glClearDepth(command.clear_depth_value);
-            clear_mask |= GL_DEPTH_BUFFER_BIT;
-        }
-
-        if (clear_mask != 0) glClear(clear_mask);
-
-        return;
-    }
-
-    GLuint framebuffer_raw{};
-
-    uint64_t framebuffer_hash = render_graph::color_depth_targets_hash(command.color_targets,
-                                                                       command.color_targets_count,
-                                                                       command.depth_target);
-
-    auto it = m_FramebuffersCache.find(framebuffer_hash);
-    if (it != m_FramebuffersCache.end()) {
-        framebuffer_raw = it->second.get();
-    }
-    else {
+    //if (command.is_to_screen) {
+    //    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    //
+    //    glViewport(command.viewport.offset.x,
+    //               command.viewport.offset.y,
+    //               command.viewport.extent.x,
+    //               command.viewport.extent.y);
+    //
+    //    GLbitfield clear_mask{};
+    //    if (command.is_clears_color) {
+    //        glClearColor(command.clear_color_value.r,
+    //                     command.clear_color_value.g,
+    //                     command.clear_color_value.b,
+    //                     command.clear_color_value.a);
+    //        clear_mask |= GL_COLOR_BUFFER_BIT;
+    //    }
+    //
+    //    if (command.is_clears_depth) {
+    //        glClearDepth(command.clear_depth_value);
+    //        clear_mask |= GL_DEPTH_BUFFER_BIT;
+    //    }
+    //
+    //    if (clear_mask != 0) glClear(clear_mask);
+    //
+    //    return;
+    //}
+    //
+    //GLuint framebuffer_raw{};
+    //
+    //uint64_t framebuffer_hash = render_graph::color_depth_targets_hash(command.color_targets,
+    //                                                                   command.color_targets_count,
+    //                                                                   command.depth_target);
+    //
+    //auto it = m_FramebuffersCache.find(framebuffer_hash);
+    //if (it != m_FramebuffersCache.end()) {
+    //    framebuffer_raw = it->second.get();
+    //}
+    //else {
         //glCreateFramebuffers(1, &framebuffer_raw);
         //glBindFramebuffer(GL_FRAMEBUFFER, framebuffer_raw);
 
@@ -996,26 +996,26 @@ void fe::RendererOpenGL::handleCommand(const render_graph::BeginRenderPass& comm
         //}
 
         //m_FramebuffersCache[framebuffer_hash] = std::move(gl::Framebuffer{ framebuffer_raw });
-    }
-
-    glBindFramebuffer(GL_FRAMEBUFFER, framebuffer_raw);
-    glViewport(0, 0, command.viewport.extent.x, command.viewport.extent.y);
-
-    GLbitfield clear_mask{};
-    if (command.is_clears_color) {
-        glClearColor(command.clear_color_value.r,
-                     command.clear_color_value.g,
-                     command.clear_color_value.b,
-                     command.clear_color_value.a);
-        clear_mask |= GL_COLOR_BUFFER_BIT;
-    }
-
-    if (command.is_clears_depth) {
-        glClearDepth(command.clear_depth_value);
-        clear_mask |= GL_DEPTH_BUFFER_BIT;
-    }
-
-    if (clear_mask != 0) glClear(clear_mask);
+    //}
+    //
+    //glBindFramebuffer(GL_FRAMEBUFFER, framebuffer_raw);
+    //glViewport(0, 0, command.viewport.extent.x, command.viewport.extent.y);
+    //
+    //GLbitfield clear_mask{};
+    //if (command.is_clears_color) {
+    //    glClearColor(command.clear_color_value.r,
+    //                 command.clear_color_value.g,
+    //                 command.clear_color_value.b,
+    //                 command.clear_color_value.a);
+    //    clear_mask |= GL_COLOR_BUFFER_BIT;
+    //}
+    //
+    //if (command.is_clears_depth) {
+    //    glClearDepth(command.clear_depth_value);
+    //    clear_mask |= GL_DEPTH_BUFFER_BIT;
+    //}
+    //
+    //if (clear_mask != 0) glClear(clear_mask);
 }
 
 void fe::RendererOpenGL::handleCommand(const render_graph::EndRenderPass& end_render_pass) {
