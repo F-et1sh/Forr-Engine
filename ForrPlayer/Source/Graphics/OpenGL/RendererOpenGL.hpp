@@ -93,6 +93,9 @@ namespace fe {
                        ResourceManager&    resource_manager);
         ~RendererOpenGL() override;
 
+        void StartShadowPassTemp() override;
+        void EndShadowPassTemp() override;
+
         RenderGraphBindings CreateRenderGraphResources(const RenderGraphCompileResult& compile_result) override;
 
         std::expected<graphics::ParameterHandle, graphics::ParameterCreationErrors>

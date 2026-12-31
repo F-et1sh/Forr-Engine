@@ -1,10 +1,23 @@
 ﻿# Forr-Engine Devlog
 
+## 31.12.2026
+### Goal
+    provide hacks to launch shadows till the next year
+    provide atlases
+    remove 'fe::Application'
+    provide the unique handles logic to 'fe::InputSystem'
+
+### Done
+    'fe::IRenderer::StartShadowPassTemp()'/'fe::IRenderer::EndShadowPassTemp()' added
+
+### Problem
+    -
+
 ## 30.12.2026
 ### Goal
     provide atlases
     provide samplers caching
-    remove bindless from OpenGL and use texture arrays ( for both backends )
+    remove bindless from OpenGL and use texture arrays ( for both backends ) --> use texture arrays for OpenGL and bindless for Vulkan
     remove 'fe::Application'
     provide the unique handles logic to 'fe::InputSystem'
 

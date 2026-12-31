@@ -13,6 +13,9 @@
 #include "Forr/PCH/pch.hpp"
 #include "RendererOpenGL.hpp"
 
+static GLuint shadow_texture = 0;
+static GLuint shadow_fbo     = 0;
+
 fe::RendererOpenGL::RendererOpenGL(const RendererDesc& desc,
                                    IPlatformSystem&    platform_system,
                                    WindowHandle        primary_window_handle,
@@ -36,10 +39,51 @@ fe::RendererOpenGL::RendererOpenGL(const RendererDesc& desc,
 
     // temp
     glClipControl(GL_LOWER_LEFT, GL_ZERO_TO_ONE);
+
+    // temp
+    glCreateTextures(GL_TEXTURE_2D, 1, &shadow_texture);
+    glTextureStorage2D(shadow_texture, 1, GL_DEPTH_COMPONENT24, 256, 256);
+
+    glTextureParameteri(shadow_texture, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTextureParameteri(shadow_texture, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    glTextureParameteri(shadow_texture, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_BORDER);
+    glTextureParameteri(shadow_texture, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_BORDER);
+    float border_color[] = { 1.0f, 1.0f, 1.0f, 1.0f };
+    glTextureParameterfv(shadow_texture, GL_TEXTURE_BORDER_COLOR, border_color);
+
+    glCreateFramebuffers(1, &shadow_fbo);
+    glNamedFramebufferTexture(shadow_fbo, GL_DEPTH_ATTACHMENT, shadow_texture, 0);
+
+    glNamedFramebufferDrawBuffer(shadow_fbo, GL_NONE);
+    glNamedFramebufferReadBuffer(shadow_fbo, GL_NONE);
+
+    if (glCheckNamedFramebufferStatus(shadow_fbo, GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
+        fe::logging::error("shadow error");
+    }
 }
 
 fe::RendererOpenGL::~RendererOpenGL() {
     glFinish();
+}
+
+void fe::RendererOpenGL::StartShadowPassTemp() {
+    glBindFramebuffer(GL_FRAMEBUFFER, shadow_fbo);
+    glViewport(0, 0, 2048, 2048);
+    glClear(GL_DEPTH_BUFFER_BIT);
+
+    glEnable(GL_DEPTH_TEST);
+    glDepthMask(GL_TRUE);
+
+    glCullFace(GL_FRONT);
+}
+
+void fe::RendererOpenGL::EndShadowPassTemp() {
+    glCullFace(GL_BACK);
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    glViewport(0, 0, 1920, 1080);
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+    glBindTextureUnit(15, shadow_texture);
 }
 
 fe::RenderGraphBindings fe::RendererOpenGL::CreateRenderGraphResources(const RenderGraphCompileResult& compile_result) {

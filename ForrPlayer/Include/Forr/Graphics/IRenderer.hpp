@@ -82,6 +82,9 @@ namespace fe {
                                                                 IPlatformSystem&    platform_system,
                                                                 WindowHandle        primary_window_handle,
                                                                 ResourceManager&    resource_manager);
+        // temp
+        virtual void StartShadowPassTemp() = 0;
+        virtual void EndShadowPassTemp() = 0;
 
         FORR_NODISCARD virtual RenderGraphBindings CreateRenderGraphResources(const RenderGraphCompileResult& compile_result) = 0;
 

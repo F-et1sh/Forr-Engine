@@ -37,6 +37,9 @@ namespace fe {
                        ResourceManager&    resource_manager);
         ~RendererVulkan() override;
 
+        void StartShadowPassTemp() override;
+        void EndShadowPassTemp() override;
+
         FORR_NODISCARD RenderGraphBindings CreateRenderGraphResources(const RenderGraphCompileResult& compile_result) override;
 
         FORR_NODISCARD std::expected<graphics::ParameterHandle, graphics::ParameterCreationErrors> CreateParameter(const graphics::ParameterDesc& parameter_desc) override;
