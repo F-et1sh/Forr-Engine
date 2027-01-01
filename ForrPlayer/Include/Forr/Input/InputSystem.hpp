@@ -28,11 +28,11 @@ namespace fe {
     };
 
     struct KeyboardAction {
-        input::KeyMods mods{};
         std::variant<input::KeyCode,
                      input::ScanCode,
                      input::UnicodeChar>
-            code{};
+                       code{};
+        input::KeyMods mods{};
     };
 
     struct MouseAction {
@@ -59,7 +59,8 @@ namespace fe {
                       (std::is_same_v<T, MouseAction>) /* ||
                       (std::is_same_v<T, JoystickAction>) ||
                       (std::is_same_v<T, GamepadButtonAction>) ||
-                      (std::is_same_v<T, GamepadAxisAction>)*/;
+                      (std::is_same_v<T, GamepadAxisAction>)*/
+        ;
 
     class FORR_API InputSystem {
     public:
@@ -74,12 +75,12 @@ namespace fe {
         ~InputSystem() = default;
 
         // @brief add an action
-        // 
+        //
         // @tparam ActionKind KeyboardAction, MouseAction, JoystickAction, GamepadButtonAction or GamepadAxisAction
-        // 
+        //
         // @param action_name action name you're going to see in the GUI and use in 'fe::InputSystem::IsActionPressed()'-like functions
         // @param action_data the action will be marked as pressed, if the event bus will give an event with the same values as in action_data
-        // 
+        //
         // @returns 'false' if the action name is already taken or ActionKind is unknown and 'true' if the action created successfully
         template <ActionT ActionKind>
         bool AddAction(fe::hashed_string_view action_name, const ActionKind& action_data) {
@@ -161,8 +162,8 @@ namespace fe {
         // hashed action name --> is action active
         std::unordered_map<fe::string_hash, ActionState> m_ActionStates{};
 
-        std::vector<StoredAction<KeyboardAction>>      m_KeyboardActions{};
-        std::vector<StoredAction<MouseAction>>         m_MouseActions{};
+        std::vector<StoredAction<KeyboardAction>> m_KeyboardActions{};
+        std::vector<StoredAction<MouseAction>>    m_MouseActions{};
         //std::vector<StoredAction<JoystickAction>>      m_JoystickActions{};
         //std::vector<StoredAction<GamepadButtonAction>> m_GamepadButtonActions{};
         //std::vector<StoredAction<GamepadAxisAction>>   m_GamepadAxisActions{};

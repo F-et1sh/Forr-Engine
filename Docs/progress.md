@@ -1,5 +1,17 @@
 ﻿# Forr-Engine Devlog
 
+## 01.01.2027
+### Goal
+    provide atlases
+    remove 'fe::Application'
+    provide the unique handles logic to 'fe::InputSystem'
+
+### Done
+    pivot provided to 'fe::component::Transform'
+
+### Problem
+    -
+
 ## 31.12.2026
 ### Goal
     provide hacks to launch shadows till the next year
@@ -10,6 +22,7 @@
 ### Done
     'fe::IRenderer::StartShadowPassTemp()'/'fe::IRenderer::EndShadowPassTemp()' added
     'fe::IRenderer::HandleRenderCommands()' and 'fe::IRenderer::EndFrame()' are different methods now
+    everything rendered successfully, time to work with on the game
 
 ### Problem
     -

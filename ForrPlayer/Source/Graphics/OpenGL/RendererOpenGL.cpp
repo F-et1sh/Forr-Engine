@@ -54,8 +54,8 @@ fe::RendererOpenGL::RendererOpenGL(const RendererDesc& desc,
     glCreateFramebuffers(1, &shadow_fbo);
     glNamedFramebufferTexture(shadow_fbo, GL_DEPTH_ATTACHMENT, shadow_texture, 0);
 
-    glNamedFramebufferDrawBuffer(shadow_fbo, GL_NONE);
-    glNamedFramebufferReadBuffer(shadow_fbo, GL_NONE);
+    //glNamedFramebufferDrawBuffer(shadow_fbo, GL_NONE);
+    //glNamedFramebufferReadBuffer(shadow_fbo, GL_NONE);
 
     if (glCheckNamedFramebufferStatus(shadow_fbo, GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
         fe::logging::error("shadow error");
@@ -74,11 +74,11 @@ void fe::RendererOpenGL::StartShadowPassTemp() {
     glEnable(GL_DEPTH_TEST);
     glDepthMask(GL_TRUE);
 
-    glCullFace(GL_FRONT);
+    //glCullFace(GL_FRONT);
 }
 
 void fe::RendererOpenGL::EndShadowPassTemp() {
-    glCullFace(GL_BACK);
+    //glCullFace(GL_BACK);
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
     glViewport(0, 0, 1920, 1080);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
@@ -883,27 +883,27 @@ void fe::RendererOpenGL::handleCommand(const render_graph::ImageBarrier& command
     //
     //uint64_t texture_handle = opengl_texture->texture;
 
-    if (command.new_state == ResourceState::SHADER_READ_ONLY) {
-        //if (!glIsTextureHandleResidentARB(resident_id)) {
-        //    glMakeTextureHandleResidentARB(resident_id);
-        //}
-
-        if (command.old_state == ResourceState::UNORDERED_ACCESS) {
-            glMemoryBarrier(GL_SHADER_IMAGE_ACCESS_BARRIER_BIT);
-        }
-    }
-    else if (command.new_state == ResourceState::RENDER_TARGET ||
-             command.new_state == ResourceState::DEPTH_READ) {
-
-        //if (glIsTextureHandleResidentARB(resident_id)) {
-        //    glMakeTextureHandleNonResidentARB(resident_id);
-        //}
-    }
-    else if (command.old_state == ResourceState::RENDER_TARGET &&
-             command.new_state == ResourceState::UNORDERED_ACCESS) {
-
-        glMemoryBarrier(GL_FRAMEBUFFER_BARRIER_BIT);
-    }
+    //if (command.new_state == ResourceState::SHADER_READ_ONLY) {
+    //    //if (!glIsTextureHandleResidentARB(resident_id)) {
+    //    //    glMakeTextureHandleResidentARB(resident_id);
+    //    //}
+    //
+    //    if (command.old_state == ResourceState::UNORDERED_ACCESS) {
+    //        glMemoryBarrier(GL_SHADER_IMAGE_ACCESS_BARRIER_BIT);
+    //    }
+    //}
+    //else if (command.new_state == ResourceState::RENDER_TARGET ||
+    //         command.new_state == ResourceState::DEPTH_READ) {
+    //
+    //    //if (glIsTextureHandleResidentARB(resident_id)) {
+    //    //    glMakeTextureHandleNonResidentARB(resident_id);
+    //    //}
+    //}
+    //else if (command.old_state == ResourceState::RENDER_TARGET &&
+    //         command.new_state == ResourceState::UNORDERED_ACCESS) {
+    //
+    //    glMemoryBarrier(GL_FRAMEBUFFER_BARRIER_BIT);
+    //}
 }
 
 void fe::RendererOpenGL::handleCommand(const render_graph::BufferBarrier& command) {
