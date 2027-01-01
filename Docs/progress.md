@@ -8,6 +8,7 @@
 
 ### Done
     pivot provided to 'fe::component::Transform'
+    pivot removed from 'fe::component::Transform' ( moved it into the specialized components, because mesh and sprite need different 'pivots' )
 
 ### Problem
     -

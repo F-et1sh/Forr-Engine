@@ -15,6 +15,7 @@
 - provide shader caching
 
 # Added 07.12.2026
+### DONE 01.01.2027 ( it was done much earlier, but I'm changing its status only this day )
 - provide parents logic for the 'fe::component::Transform'
 
 # Added 05.12.2026
